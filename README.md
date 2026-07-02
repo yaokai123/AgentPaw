@@ -13,7 +13,7 @@
   [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)](package.json)
   [![Runtime](https://img.shields.io/badge/runtime-IM--native%20Agent-6f42c1.svg)](docs/SPEC.md)
 
-  [快速开始](#快速开始) · [项目亮点](#项目亮点) · [企业能力](#企业能力) · [AI 同事](#ai-同事) · [架构](#架构) · [评测与质量](#评测与质量) · [生产部署](#生产部署)
+  [快速开始](#快速开始) · [项目亮点](#项目亮点) · [AI 同事](#ai-同事) · [Dashboard](#dashboard-产品能力) · [架构](#架构) · [评测](#评测与质量) · [生产部署](#生产部署)
 </div>
 
 ---
@@ -27,10 +27,8 @@ XiaoBa CLI 不是一个简单的聊天机器人，也不是只会在终端里回
 - 用户可以从飞书、微信、CLI、Dashboard 或桌宠入口发起任务。
 - Runtime 会根据角色、技能、工具权限、会话上下文、长期记忆和当前任务阶段组织执行。
 - EngineerCat、ReviewerCat、InspectorCat、ResearcherCat 等同事可以分工处理开发、审查、巡检和研究任务。
-- 控制台提供成本中心、策略治理、审计检索、Skill Factory、Issue Tracker 和 Agent 工位卡。
+- Dashboard 提供成本中心、策略治理、审计检索、Skill Factory、Issue Tracker 和 Agent 工位卡。
 - Session、Memory、Evidence、Cost、Audit 可以落到本地文件、Redis、MySQL 或结构化日志链路，支持从个人桌面走向多实例部署。
-
-一句话：
 
 > XiaoBa 让 AI Agent 从“一个模型回复”进化成“可协作、可治理、可评测、可落地的企业 AI 同事团队”。
 
@@ -58,7 +56,7 @@ XiaoBa CLI 不是一个简单的聊天机器人，也不是只会在终端里回
 ### 1. 安装依赖
 
 ```powershell
-git clone https://github.com/fightheyyy/XiaoBa-CLI.git
+git clone https://github.com/yaokai123/XiaoBa-CLI.git
 cd XiaoBa-CLI
 npm ci
 ```
@@ -106,20 +104,14 @@ npm run dev -- chat -r reviewer-cat -i
 npm run dev -- dashboard
 ```
 
-打开：
-
-```text
-http://127.0.0.1:3800
-```
-
 常用页面：
 
-- `/?page=services`：运行时服务
-- `/?page=room`：多 Agent Room
-- `/?page=issues`：Issue Tracker
-- `/?page=skill-factory`：Skill Factory
-- `/?page=cost`：成本中心
-- `/?page=governance`：策略与审计
+- `http://127.0.0.1:3800/?page=services`：运行时服务
+- `http://127.0.0.1:3800/?page=room`：多 Agent Room
+- `http://127.0.0.1:3800/?page=issues`：Issue Tracker
+- `http://127.0.0.1:3800/?page=skill-factory`：Skill Factory
+- `http://127.0.0.1:3800/?page=cost`：成本中心
+- `http://127.0.0.1:3800/?page=governance`：策略与审计
 
 ---
 
@@ -132,14 +124,7 @@ http://127.0.0.1:3800
 | <img src="dashboard/role-icons/inspector-cat.png" width="32" alt="InspectorCat"> InspectorCat | 运行时巡检同事 | 分析日志、发现故障、创建修复 case、路由给 EngineerCat。 |
 | <img src="dashboard/role-icons/researcher-cat.png" width="32" alt="ResearcherCat"> ResearcherCat | 研究同事 | 长周期调研、论文/资料分析、证据整理和研究交付。 |
 
-角色不是简单 prompt。每个角色都可以绑定：
-
-- 独立系统提示词
-- Role-specific skills
-- Role-specific tools
-- 权限边界
-- 任务职责
-- 评测与验收规则
+角色不是简单 prompt。每个角色都可以绑定独立系统提示词、Role-specific skills、Role-specific tools、权限边界、任务职责和评测规则。
 
 ---
 
@@ -147,19 +132,13 @@ http://127.0.0.1:3800
 
 ### Issue Tracker
 
-Dashboard 提供一个贴近企业研发协作的任务工作流：
+Dashboard 提供贴近企业研发协作的任务工作流：
 
 - 阶段积木：草稿、评估、TF 上传、实施、Review、验收、关闭等阶段可独立配置。
 - 类型模板：开发任务、轻量开发、调研、跟踪等任务类型由阶段积木拼接。
 - 阶段规则：每个阶段可配置负责人、人/Agent/System、是否可拒绝、是否可跳过、是否自动推进。
 - 活动流：记录任务创建、阶段进入、评论、拒绝、跳过、验收、关闭。
 - Agent 工位卡：展示每个 AI 同事是否在工作、待处理 DM prompt、当前任务和 usage。
-
-入口：
-
-```text
-http://127.0.0.1:3800/?page=issues
-```
 
 ### Skill Factory
 
@@ -197,64 +176,36 @@ Skill Factory 把 Skill 从“提示词文件”提升为“可生产、可测�
 - retention cleanup
 - CSV export
 
+### 功能展示
+
+<p align="center">
+  <img src="assets/readme-control-plane.svg" alt="XiaoBa Dashboard Control Plane" width="100%">
+</p>
+
+<p align="center">
+  <img src="assets/readme-agent-workflow.svg" alt="XiaoBa Agent Workflow" width="100%">
+</p>
+
+<p align="center">
+  <img src="assets/readme-evaluation-loop.svg" alt="XiaoBa Evaluation and Governance Loop" width="100%">
+</p>
+
 ---
 
 ## 架构
 
-```mermaid
-flowchart LR
-    subgraph Surfaces["入口层"]
-        CLI["CLI"]
-        Feishu["飞书"]
-        Weixin["微信"]
-        Pet["桌宠"]
-        Dashboard["Dashboard"]
-    end
+<p align="center">
+  <img src="assets/readme-architecture.svg" alt="XiaoBa CLI Architecture" width="100%">
+</p>
 
-    subgraph Runtime["Agent Runtime"]
-        Session["AgentSession"]
-        Runner["ConversationRunner"]
-        Providers["LLM Providers"]
-        Tools["ToolManager"]
-    end
+这张图从左到右展示 XiaoBa 的主链路：
 
-    subgraph Colleagues["AI 同事层"]
-        Roles["Roles"]
-        Skills["Skills"]
-        Policies["Tool Policy"]
-    end
-
-    subgraph Enterprise["企业控制面"]
-        Issues["Issue Tracker"]
-        Factory["Skill Factory"]
-        Cost["Cost Center"]
-        Audit["Governance / Audit"]
-    end
-
-    subgraph State["状态与证据"]
-        Local["data / logs / memory"]
-        Redis["Redis Session"]
-        MySQL["MySQL Memory / Evidence / Audit"]
-        Evidence["Evidence Ledger / Canvas"]
-    end
-
-    Surfaces --> Session
-    Roles --> Session
-    Skills --> Session
-    Policies --> Tools
-    Session --> Runner
-    Runner --> Providers
-    Runner --> Tools
-    Tools --> Evidence
-    Session --> Local
-    Session --> Redis
-    Evidence --> MySQL
-    Audit --> MySQL
-    Dashboard --> Issues
-    Dashboard --> Factory
-    Dashboard --> Cost
-    Dashboard --> Audit
-```
+1. **入口层**：CLI、飞书、微信、Dashboard、桌宠把真实任务带进系统。
+2. **控制台**：Issue Tracker、Skill Factory、Cost Center、Governance 和 Agent 工位卡负责企业操作面。
+3. **AI 同事层**：EngineerCat、ReviewerCat、InspectorCat、ResearcherCat 按职责分工。
+4. **核心运行时**：AgentSession、ConversationRunner、Provider Adapter、ToolManager 负责协议、上下文、工具和模型边界。
+5. **工具与状态层**：文件、Shell、Docker sandbox、Codex task、Redis、MySQL、JSONL evidence 共同沉淀执行事实。
+6. **评测闭环**：Product replay、Skill eval、SWE-bench pilot 和 scorecard 反哺 Skill、角色和发布质量。
 
 完整架构文档：
 
@@ -373,6 +324,8 @@ data/                   本地 session / evidence / issue 等运行数据
 logs/                   runtime logs
 memory/                 长期记忆
 ```
+
+---
 
 ## License
 

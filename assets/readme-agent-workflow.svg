@@ -1,0 +1,63 @@
+<svg width="1200" height="620" viewBox="0 0 1200 620" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="XiaoBa Agent Workflow">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="620" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f7fee7"/>
+      <stop offset=".55" stop-color="#f8fafc"/>
+      <stop offset="1" stop-color="#eff6ff"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#064e3b" flood-opacity=".12"/>
+    </filter>
+    <style>
+      .title{font:700 34px Inter,Segoe UI,Arial,sans-serif;fill:#0f172a}
+      .subtitle{font:500 17px Inter,Segoe UI,Arial,sans-serif;fill:#475569}
+      .step{font:700 18px Inter,Segoe UI,Arial,sans-serif;fill:#0f172a}
+      .body{font:500 14px Inter,Segoe UI,Arial,sans-serif;fill:#475569}
+      .num{font:800 16px Inter,Segoe UI,Arial,sans-serif;fill:white}
+      .card{fill:white;stroke:#bbf7d0;stroke-width:1.4;filter:url(#shadow)}
+      .arrow{stroke:#22c55e;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+    </style>
+  </defs>
+  <rect width="1200" height="620" rx="34" fill="url(#bg)"/>
+  <text x="70" y="76" class="title">From Chat Task to Reviewed Delivery</text>
+  <text x="70" y="112" class="subtitle">XiaoBa 把聊天里的需求变成可追踪、可审查、可验收的 Agent 工作流。</text>
+
+  <g transform="translate(70 170)">
+    <rect width="180" height="178" rx="24" class="card"/>
+    <circle cx="42" cy="42" r="18" fill="#16a34a"/><text x="37" y="48" class="num">1</text>
+    <text x="28" y="86" class="step">IM / CLI 输入</text>
+    <text x="28" y="120" class="body">飞书、微信、CLI、</text>
+    <text x="28" y="144" class="body">Dashboard 或桌宠</text>
+  </g>
+  <path d="M270 260H332" class="arrow"/><path d="M322 248l14 12-14 12" class="arrow"/>
+
+  <g transform="translate(350 170)">
+    <rect width="180" height="178" rx="24" class="card"/>
+    <circle cx="42" cy="42" r="18" fill="#2563eb"/><text x="37" y="48" class="num">2</text>
+    <text x="28" y="86" class="step">任务建模</text>
+    <text x="28" y="120" class="body">Issue Tracker</text>
+    <text x="28" y="144" class="body">阶段 / 类型 / 活动流</text>
+  </g>
+  <path d="M550 260H612" class="arrow"/><path d="M602 248l14 12-14 12" class="arrow"/>
+
+  <g transform="translate(630 170)">
+    <rect width="180" height="178" rx="24" class="card"/>
+    <circle cx="42" cy="42" r="18" fill="#7c3aed"/><text x="37" y="48" class="num">3</text>
+    <text x="28" y="86" class="step">同事协作</text>
+    <text x="28" y="120" class="body">Engineer / Reviewer</text>
+    <text x="28" y="144" class="body">Inspector / Researcher</text>
+  </g>
+  <path d="M830 260H892" class="arrow"/><path d="M882 248l14 12-14 12" class="arrow"/>
+
+  <g transform="translate(910 170)">
+    <rect width="220" height="178" rx="24" class="card"/>
+    <circle cx="42" cy="42" r="18" fill="#ea580c"/><text x="37" y="48" class="num">4</text>
+    <text x="28" y="86" class="step">审查与交付</text>
+    <text x="28" y="120" class="body">证据、测试、Scorecard</text>
+    <text x="28" y="144" class="body">消息 / 文件 / 报告回传</text>
+  </g>
+
+  <rect x="160" y="420" width="880" height="92" rx="24" fill="#ecfdf5" stroke="#86efac"/>
+  <text x="198" y="456" class="step">核心闭环</text>
+  <text x="198" y="486" class="body">任务接入 -> 阶段推进 -> Agent 执行 -> 工具调用 -> 证据沉淀 -> Review 验收 -> Skill / Memory / Benchmark 反哺</text>
+</svg>
