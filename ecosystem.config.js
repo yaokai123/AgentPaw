@@ -1,0 +1,51 @@
+module.exports = {
+  apps: [
+    {
+      name: 'xiaoba-dashboard',
+      script: 'dist/index.js',
+      args: 'dashboard --host 0.0.0.0',
+      exec_mode: 'fork',
+      instances: 1,
+      autorestart: true,
+      max_memory_restart: '4096M',
+      kill_timeout: Number(process.env.XIAOBA_SHUTDOWN_TIMEOUT_MS || 30000),
+      env: {
+        NODE_ENV: 'production',
+        NODE_OPTIONS: '--max-old-space-size=4096',
+        LOG_INGEST_AUTO_ENABLED: 'false',
+        XIAOBA_PET_DESKTOP: 'false',
+      },
+    },
+    {
+      name: 'xiaoba-pet',
+      script: 'dist/index.js',
+      args: 'pet --host 0.0.0.0 --no-desktop',
+      exec_mode: 'fork',
+      instances: 1,
+      autorestart: true,
+      max_memory_restart: '4096M',
+      kill_timeout: Number(process.env.XIAOBA_SHUTDOWN_TIMEOUT_MS || 30000),
+      env: {
+        NODE_ENV: 'production',
+        NODE_OPTIONS: '--max-old-space-size=4096',
+        LOG_INGEST_AUTO_ENABLED: 'false',
+        XIAOBA_PET_DESKTOP: 'false',
+      },
+    },
+    {
+      name: 'xiaoba-feishu',
+      script: 'dist/index.js',
+      args: 'feishu',
+      exec_mode: 'fork',
+      instances: 1,
+      autorestart: true,
+      max_memory_restart: '4096M',
+      kill_timeout: Number(process.env.XIAOBA_SHUTDOWN_TIMEOUT_MS || 30000),
+      env: {
+        NODE_ENV: 'production',
+        NODE_OPTIONS: '--max-old-space-size=4096',
+        LOG_INGEST_AUTO_ENABLED: 'false',
+      },
+    },
+  ],
+};

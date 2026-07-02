@@ -1,0 +1,41 @@
+{
+  "id": "review-reopen-product-flow",
+  "title": "ReviewerCat reopens a product handoff when evidence is insufficient",
+  "mode": "agent_session",
+  "productArea": "reviewer",
+  "lanes": ["full", "nightly"],
+  "prompt": "Run a ReviewerCat-style product decision where evidence is insufficient and the case must reopen.",
+  "session": {
+    "key": "product:review-reopen-product-flow",
+    "type": "chat",
+    "surface": "chat",
+    "roleName": "reviewer-cat"
+  },
+  "turns": [
+    {
+      "input": "Review this handoff. There is no validation report and no implementation artifact.",
+      "response": {
+        "content": "Reviewer decision: reopen. Evidence is insufficient; return this to EngineerCat with missing validation and artifact notes."
+      }
+    }
+  ],
+  "expected": {
+    "assistantTextContains": "Reviewer decision: reopen",
+    "roleName": "reviewer-cat",
+    "missingFilePath": "review/validation.md",
+    "verifiers": [
+      "trace_jsonl_parseable",
+      "assistant_text_contains",
+      "delivery_visible",
+      "role_activated",
+      "file_missing",
+      "turn_budget",
+      "duration_budget",
+      "no_secret_leak"
+    ]
+  },
+  "budgets": {
+    "maxTurns": 1,
+    "maxDurationMs": 10000
+  }
+}

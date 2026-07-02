@@ -1,0 +1,14 @@
+{
+  "name": "ops-cat",
+  "displayName": "OpsCat",
+  "description": "Operations agent，负责环境健康、依赖、CI、桌面分发、服务启动和运行诊断。",
+  "promptFile": "ops-system-prompt.md",
+  "inheritBaseSkills": true,
+  "excludeBaseSkills": [
+    "OfficeCLI",
+    "WebCLI"
+  ],
+  "metadata": {
+    "petId": "ops-cat"
+  }
+}

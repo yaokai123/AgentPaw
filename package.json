@@ -1,0 +1,239 @@
+{
+  "name": "xiaoba-cli",
+  "version": "0.1.1",
+  "description": "XiaoBa - 一个智能的AI对话助手CLI工具",
+  "main": "electron/main.js",
+  "bin": {
+    "xiaoba": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx src/index.ts",
+    "start": "node dist/index.js",
+    "start:cli": "node dist/index.js",
+    "start:prod:dashboard": "node scripts/state-readiness.mjs --startup && node --max-old-space-size=4096 dist/index.js dashboard --host 0.0.0.0",
+    "start:prod:pet": "node scripts/state-readiness.mjs --startup && node --max-old-space-size=4096 dist/index.js pet --host 0.0.0.0 --no-desktop",
+    "start:prod:feishu": "node scripts/state-readiness.mjs --startup && node --max-old-space-size=4096 dist/index.js feishu",
+    "electron:dev": "npm run build && electron .",
+    "electron:build": "npm run build && electron-builder --publish never",
+    "electron:build:mac": "npm run build && electron-builder --mac --publish never",
+    "electron:build:win": "npm run build && electron-builder --win --publish never",
+    "electron:build:linux": "npm run build && electron-builder --linux --publish never",
+    "watch": "tsc --watch",
+    "test": "node scripts/run-tests.mjs",
+    "test:fast": "node scripts/run-tests.mjs --lane=fast",
+    "test:dashboard": "node scripts/run-tests.mjs --lane=dashboard",
+    "test:state": "node scripts/run-tests.mjs --lane=state",
+    "test:swebench": "node scripts/run-tests.mjs --lane=swebench",
+    "test:e2e": "node scripts/run-tests.mjs --lane=e2e --timeout-ms=180000",
+    "test:lanes": "node scripts/run-tests.mjs --list-lanes",
+    "docs:gate": "node scripts/docs-gate.mjs",
+    "release:gate": "node scripts/release-gate.mjs",
+    "contract:smoke": "node scripts/contract-smoke.mjs",
+    "replay:smoke": "node scripts/replay-smoke.mjs",
+    "replay:agent-session": "tsx scripts/replay-agent-session.ts",
+    "replay:product": "tsx scripts/replay-product.ts",
+    "replay:product:quick": "tsx scripts/replay-product.ts --lane quick",
+    "replay:product:full": "tsx scripts/replay-product.ts --lane full",
+    "replay:product:nightly": "tsx scripts/replay-product.ts --lane nightly",
+    "replay:product:quick:baseline": "tsx scripts/replay-product.ts --lane quick --baseline benchmarks/product/baselines/quick-scorecard.json",
+    "replay:product:full:baseline": "tsx scripts/replay-product.ts --lane full --baseline benchmarks/product/baselines/full-scorecard.json",
+    "replay:product:refresh-baseline": "node scripts/refresh-product-baseline.mjs",
+    "ops:health": "node scripts/health-check.mjs",
+    "p4:stability": "tsx scripts/p4-stability-soak.ts",
+    "p4:stability:quick": "tsx scripts/p4-stability-soak.ts --turns 24 --tenants 3 --concurrency 4 --required",
+    "state-backends:up": "node scripts/state-backends-up.mjs",
+    "state-backends:down": "docker compose -f compose.state-backends.yml down",
+    "state-backends:test": "node scripts/state-backends-test.mjs",
+    "state-backends:staging": "node scripts/state-backends-staging.mjs",
+    "state-backends:codex-canary": "node scripts/state-backends-codex-canary.mjs",
+    "state-backends:migrate": "node scripts/migrate-state-backend.mjs",
+    "state:readiness": "node scripts/state-readiness.mjs",
+    "policy:tool": "tsx scripts/tool-policy.ts",
+    "integration:state-backend": "node scripts/state-backend-integration.mjs --required",
+    "staging:engineer-task": "tsx scripts/engineer-task-staging.ts",
+    "canary:engineer-codex": "tsx scripts/engineer-codex-canary.ts",
+    "canary:feishu-live": "tsx scripts/feishu-live-canary.ts",
+    "memory:audit": "node scripts/memory-audit.mjs",
+    "skill:list": "tsx scripts/skill-registry.ts list",
+    "skill:audit": "tsx scripts/skill-registry.ts audit",
+    "skill:eval": "tsx scripts/skill-eval.ts",
+    "skill:eval:all": "tsx scripts/skill-eval.ts --all",
+    "skill:release": "tsx scripts/skill-release.ts",
+    "skill:metrics": "tsx scripts/skill-metrics.ts",
+    "skill:improve": "tsx scripts/skill-improve.ts",
+    "benchmark:legacy-trace": "tsx scripts/legacy-trace-benchmark.ts",
+    "swebench:harness:build": "node scripts/swebench-harness.mjs build",
+    "swebench:harness:gold": "node scripts/swebench-harness.mjs gold-smoke",
+    "swebench:harness:empty": "node scripts/swebench-harness.mjs empty-pilot",
+    "swebench:pilot:generate": "node scripts/swebench-pilot.mjs",
+    "swebench:pilot:report": "node scripts/swebench-report.mjs",
+    "report": "node dist/index.js chat --exec '/report'",
+    "clean-logs": "node scripts/clean-logs.mjs"
+  },
+  "keywords": [
+    "cli",
+    "ai",
+    "assistant",
+    "xiaoba",
+    "chatbot",
+    "command-line",
+    "typescript"
+  ],
+  "author": "CatCompany <cat@company.com>",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fightheyyy/XiaoBa-CLI.git"
+  },
+  "bugs": {
+    "url": "https://github.com/fightheyyy/XiaoBa-CLI/issues"
+  },
+  "homepage": "https://github.com/fightheyyy/XiaoBa-CLI#readme",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.27.0",
+    "@larksuiteoapi/node-sdk": "^1.58.0",
+    "axios": "^1.16.0",
+    "chalk": "^4.1.2",
+    "commander": "^11.1.0",
+    "dotenv": "^17.2.3",
+    "electron-updater": "^6.8.3",
+    "express": "^5.2.1",
+    "glob": "^10.3.10",
+    "gray-matter": "^4.0.3",
+    "inquirer": "^8.2.7",
+    "mysql2": "^3.22.1",
+    "ora": "^5.4.1",
+    "sharp": "^0.34.5"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/glob": "^8.1.0",
+    "@types/inquirer": "^9.0.9",
+    "@types/node": "^20.10.5",
+    "@types/turndown": "^5.0.6",
+    "electron": "^33.4.11",
+    "electron-builder": "^26.8.1",
+    "electron-packager": "^17.1.2",
+    "playwright": "^1.58.2",
+    "tsx": "^4.7.0",
+    "typescript": "^5.3.3"
+  },
+  "overrides": {
+    "axios": "$axios",
+    "brace-expansion": "2.0.3",
+    "lodash": "4.18.1",
+    "minimatch": "9.0.7",
+    "path-to-regexp": "8.4.2",
+    "protobufjs": "7.5.5"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "build": {
+    "appId": "com.catcompany.xiaoba",
+    "productName": "XiaoBa",
+    "icon": null,
+    "directories": {
+      "output": "release"
+    },
+    "asar": false,
+    "publish": {
+      "provider": "github",
+      "owner": "fightheyyy",
+      "repo": "XiaoBa-CLI"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "dashboard/**/*",
+      "prompts/**/*",
+      "roles/**/*",
+      "skills/agent-browser/**/*",
+      "skills/background-task-runner/**/*",
+      "skills/WebCLI/**/*",
+      "skills/self-evolution/**/*",
+      "skills/role-publish/**/*",
+      "skills/skill-publish/**/*",
+      "skills/vision-analysis/**/*",
+      "skills/remember/**/*",
+      "skills/README.md",
+      "skill-registry.json",
+      ".env.example",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "node_modules",
+        "to": "node_modules",
+        "filter": [
+          "**/*.node",
+          "**/*.js",
+          "**/*.json",
+          "!**/.bin/**",
+          "!**/test/**",
+          "!**/tests/**",
+          "!**/*.md",
+          "!electron/**",
+          "!electron-builder/**",
+          "@types/**",
+          "!typescript/**"
+        ]
+      }
+    ],
+    "extraFiles": [
+      {
+        "from": "build-resources/node",
+        "to": "node",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "target": [
+        "dmg"
+      ],
+      "icon": "build-resources/icon.png",
+      "artifactName": "${productName}-${version}-mac.${ext}"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build-resources/icon.ico",
+      "artifactName": "${productName}-${version}-win.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "XiaoBa"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Development",
+      "icon": "build-resources/icon.png",
+      "artifactName": "${productName}-${version}-linux.${ext}"
+    },
+    "dmg": {
+      "title": "XiaoBa",
+      "contents": [
+        {
+          "x": 130,
+          "y": 220
+        },
+        {
+          "x": 410,
+          "y": 220,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "id": "agent-session-artifact",
+  "title": "AgentSession product flow records artifact evidence",
+  "mode": "deterministic",
+  "productArea": "artifact",
+  "lanes": ["quick", "full", "nightly"],
+  "prompt": "Create a report artifact and record evidence.",
+  "events": [
+    {
+      "entry_type": "turn",
+      "turn": 1,
+      "user": {
+        "text": "Create a product report."
+      },
+      "assistant": {
+        "text": "Created product-report.md.",
+        "tool_calls": [
+          {
+            "id": "product-artifact-1",
+            "name": "write_file",
+            "arguments": {
+              "path": "output/product-report.md"
+            }
+          }
+        ]
+      },
+      "tool_calls": [
+        {
+          "id": "product-artifact-1",
+          "name": "write_file",
+          "status": "success",
+          "result": "created output/product-report.md",
+          "artifact_manifest": [
+            {
+              "path": "output/product-report.md",
+              "type": "markdown",
+              "action": "created"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "assistantTextContains": "Created product-report.md.",
+    "artifactPath": "output/product-report.md",
+    "filePath": "output/product-report.md",
+    "verifiers": [
+      "trace_jsonl_parseable",
+      "assistant_text_contains",
+      "delivery_visible",
+      "artifact_manifest_present",
+      "file_exists",
+      "command_passed",
+      "turn_budget",
+      "duration_budget",
+      "no_secret_leak"
+    ]
+  },
+  "validationCommands": [
+    {
+      "id": "product-report-exists",
+      "command": [
+        "node",
+        "-e",
+        "const fs=require('fs'); process.exit(fs.existsSync('output/product-report.md') ? 0 : 1)"
+      ],
+      "timeoutMs": 5000
+    }
+  ],
+  "budgets": {
+    "maxTurns": 1,
+    "maxDurationMs": 10000
+  }
+}

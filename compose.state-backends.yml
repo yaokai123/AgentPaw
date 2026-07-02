@@ -1,0 +1,55 @@
+services:
+  redis:
+    image: redis:7
+    container_name: xiaoba-redis
+    restart: unless-stopped
+    command:
+      [
+        "redis-server",
+        "--appendonly",
+        "yes",
+        "--requirepass",
+        "${XIAOBA_REDIS_PASSWORD:-xiaoba_redis_local_only}",
+      ]
+    environment:
+      REDIS_PASSWORD: ${XIAOBA_REDIS_PASSWORD:-xiaoba_redis_local_only}
+    ports:
+      - "127.0.0.1:6379:6379"
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - type: bind
+        source: ${XIAOBA_DOCKER_DATA_ROOT:-D:/XiaoBaData}/redis
+        target: /data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_PASSWORD}\" --no-auth-warning ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  mysql:
+    image: mysql:8.4
+    container_name: xiaoba-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${XIAOBA_MYSQL_ROOT_PASSWORD:-xiaoba_root_local_only}
+      MYSQL_DATABASE: ${XIAOBA_MYSQL_DATABASE:-xiaoba}
+      MYSQL_USER: ${XIAOBA_MYSQL_USER:-xiaoba}
+      MYSQL_PASSWORD: ${XIAOBA_MYSQL_PASSWORD:-xiaoba_pass_local_only}
+    ports:
+      - "127.0.0.1:3306:3306"
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - type: bind
+        source: ${XIAOBA_DOCKER_DATA_ROOT:-D:/XiaoBaData}/mysql
+        target: /var/lib/mysql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mysqladmin ping -h 127.0.0.1 -u$${MYSQL_USER} -p$${MYSQL_PASSWORD}",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 30

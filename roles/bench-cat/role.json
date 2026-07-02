@@ -1,0 +1,14 @@
+{
+  "name": "bench-cat",
+  "displayName": "BenchCat",
+  "description": "Evaluation engineering agent，负责 contract gate、replay cases、verifier、scorecard 和 baseline diff。",
+  "promptFile": "bench-system-prompt.md",
+  "inheritBaseSkills": true,
+  "excludeBaseSkills": [
+    "OfficeCLI",
+    "WebCLI"
+  ],
+  "metadata": {
+    "petId": "bench-cat"
+  }
+}

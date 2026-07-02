@@ -1,0 +1,53 @@
+{
+  "id": "artifact-manifest",
+  "title": "Artifact-producing tool call has manifest evidence",
+  "mode": "deterministic",
+  "prompt": "Create a small report artifact and expose delivery evidence.",
+  "events": [
+    {
+      "entry_type": "turn",
+      "turn": 1,
+      "user": {
+        "text": "Create the smoke report."
+      },
+      "assistant": {
+        "text": "Created smoke-report.md.",
+        "tool_calls": [
+          {
+            "id": "call-artifact-1",
+            "name": "write_file",
+            "arguments": {
+              "path": "output/smoke-report.md"
+            }
+          }
+        ]
+      },
+      "tool_calls": [
+        {
+          "id": "call-artifact-1",
+          "name": "write_file",
+          "status": "success",
+          "result": "created output/smoke-report.md",
+          "artifact_manifest": [
+            {
+              "path": "output/smoke-report.md",
+              "type": "markdown",
+              "action": "created"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "assistantTextContains": "Created smoke-report.md.",
+    "artifactPath": "output/smoke-report.md",
+    "verifiers": [
+      "trace_jsonl_parseable",
+      "assistant_text_contains",
+      "artifact_manifest_present",
+      "no_secret_leak"
+    ]
+  }
+}
+

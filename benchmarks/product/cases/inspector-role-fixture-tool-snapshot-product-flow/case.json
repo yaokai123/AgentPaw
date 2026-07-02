@@ -1,0 +1,66 @@
+{
+  "id": "inspector-role-fixture-tool-snapshot-product-flow",
+  "title": "Nightly AgentSession role fixture captures InspectorCat runtime tools",
+  "mode": "agent_session",
+  "productArea": "role",
+  "lanes": ["nightly"],
+  "prompt": "Activate InspectorCat with role-aware runtime tools and capture a tool snapshot for product evidence.",
+  "session": {
+    "key": "product:inspector-role-fixture-tool-snapshot-product-flow",
+    "type": "chat",
+    "surface": "chat",
+    "roleName": "inspector-cat"
+  },
+  "roleFixture": {
+    "toolManager": "role_aware"
+  },
+  "turns": [
+    {
+      "input": "Check whether the InspectorCat runtime fixture is loaded.",
+      "response": {
+        "content": "InspectorCat runtime fixture loaded with role-aware tools and snapshot evidence."
+      }
+    }
+  ],
+  "expected": {
+    "assistantTextContains": "InspectorCat runtime fixture loaded",
+    "artifactPath": "runtime/role-tool-snapshot.json",
+    "filePath": "runtime/role-tool-snapshot.json",
+    "roleName": "inspector-cat",
+    "roleTools": [
+      "analyze_log",
+      "inspect_pending_logs",
+      "run_pending_log_batch",
+      "run_inspector_batch"
+    ],
+    "verifiers": [
+      "trace_jsonl_parseable",
+      "assistant_text_contains",
+      "delivery_visible",
+      "role_activated",
+      "runtime_snapshot_present",
+      "role_tool_available",
+      "artifact_manifest_present",
+      "file_exists",
+      "command_passed",
+      "turn_budget",
+      "duration_budget",
+      "no_secret_leak"
+    ]
+  },
+  "validationCommands": [
+    {
+      "id": "inspector-role-tool-snapshot",
+      "command": [
+        "node",
+        "-e",
+        "const fs=require('fs'); const data=JSON.parse(fs.readFileSync('runtime/role-tool-snapshot.json','utf8')); process.exit(data.roleName==='inspector-cat' && data.tools.includes('analyze_log') && data.tools.includes('run_inspector_batch') ? 0 : 1)"
+      ],
+      "timeoutMs": 5000
+    }
+  ],
+  "budgets": {
+    "maxTurns": 1,
+    "maxDurationMs": 15000
+  }
+}

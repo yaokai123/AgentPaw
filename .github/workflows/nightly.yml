@@ -1,0 +1,51 @@
+name: Nightly Product Evaluation
+
+on:
+  schedule:
+    - cron: '17 19 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: nightly-product-evaluation
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '20'
+  NPM_INSTALL_FLAGS: '--prefer-offline --no-audit --fund=false'
+
+jobs:
+  product-nightly:
+    name: Product nightly replay
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci ${{ env.NPM_INSTALL_FLAGS }}
+
+      - name: Run nightly product replay
+        run: npm run replay:product:nightly
+
+      - name: Upload product replay artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: product-nightly-replay-${{ github.run_id }}
+          if-no-files-found: warn
+          retention-days: 30
+          path: |
+            data/replay-product/**/*.json
+            data/replay-product/**/*.md
+            data/replay-product/**/*.jsonl

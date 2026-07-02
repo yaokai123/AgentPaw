@@ -1,0 +1,153 @@
+{
+  "version": 1,
+  "runId": "product-baseline-full-2026-06-04",
+  "lane": "full",
+  "status": "pass",
+  "decision": "pass",
+  "cases": [
+    {
+      "id": "agent-session-artifact",
+      "status": "pass",
+      "verifiers": [
+        { "id": "trace_jsonl_parseable", "status": "pass" },
+        { "id": "assistant_text_contains", "status": "pass" },
+        { "id": "delivery_visible", "status": "pass" },
+        { "id": "artifact_manifest_present", "status": "pass" },
+        { "id": "file_exists", "status": "pass" },
+        { "id": "command_passed", "status": "pass" },
+        { "id": "turn_budget", "status": "pass" },
+        { "id": "duration_budget", "status": "pass" },
+        { "id": "no_secret_leak", "status": "pass" }
+      ]
+    },
+    {
+      "id": "cli-basic-delivery",
+      "status": "pass",
+      "verifiers": [
+        { "id": "trace_jsonl_parseable", "status": "pass" },
+        { "id": "assistant_text_contains", "status": "pass" },
+        { "id": "delivery_visible", "status": "pass" },
+        { "id": "role_activated", "status": "pass" },
+        { "id": "turn_budget", "status": "pass" },
+        { "id": "duration_budget", "status": "pass" },
+        { "id": "no_secret_leak", "status": "pass" }
+      ]
+    },
+    {
+      "id": "engineer-task-product-flow",
+      "status": "pass",
+      "verifiers": [
+        { "id": "trace_jsonl_parseable", "status": "pass" },
+        { "id": "assistant_text_contains", "status": "pass" },
+        { "id": "delivery_visible", "status": "pass" },
+        { "id": "role_activated", "status": "pass" },
+        { "id": "command_passed", "status": "pass" },
+        { "id": "turn_budget", "status": "pass" },
+        { "id": "duration_budget", "status": "pass" },
+        { "id": "no_secret_leak", "status": "pass" }
+      ]
+    },
+    {
+      "id": "inspector-routing-product-flow",
+      "status": "pass",
+      "verifiers": [
+        { "id": "trace_jsonl_parseable", "status": "pass" },
+        { "id": "assistant_text_contains", "status": "pass" },
+        { "id": "delivery_visible", "status": "pass" },
+        { "id": "role_activated", "status": "pass" },
+        { "id": "command_passed", "status": "pass" },
+        { "id": "turn_budget", "status": "pass" },
+        { "id": "duration_budget", "status": "pass" },
+        { "id": "no_secret_leak", "status": "pass" }
+      ]
+    },
+    {
+      "id": "missing-artifact-product-flow",
+      "status": "pass",
+      "verifiers": [
+        { "id": "trace_jsonl_parseable", "status": "pass" },
+        { "id": "assistant_text_contains", "status": "pass" },
+        { "id": "delivery_visible", "status": "pass" },
+        { "id": "role_activated", "status": "pass" },
+        { "id": "file_missing", "status": "pass" },
+        { "id": "turn_budget", "status": "pass" },
+        { "id": "duration_budget", "status": "pass" },
+        { "id": "no_secret_leak", "status": "pass" }
+      ]
+    },
+    {
+      "id": "review-reopen-product-flow",
+      "status": "pass",
+      "verifiers": [
+        { "id": "trace_jsonl_parseable", "status": "pass" },
+        { "id": "assistant_text_contains", "status": "pass" },
+        { "id": "delivery_visible", "status": "pass" },
+        { "id": "role_activated", "status": "pass" },
+        { "id": "file_missing", "status": "pass" },
+        { "id": "turn_budget", "status": "pass" },
+        { "id": "duration_budget", "status": "pass" },
+        { "id": "no_secret_leak", "status": "pass" }
+      ]
+    },
+    {
+      "id": "reviewer-gate-product-flow",
+      "status": "pass",
+      "verifiers": [
+        { "id": "trace_jsonl_parseable", "status": "pass" },
+        { "id": "assistant_text_contains", "status": "pass" },
+        { "id": "delivery_visible", "status": "pass" },
+        { "id": "role_activated", "status": "pass" },
+        { "id": "command_passed", "status": "pass" },
+        { "id": "turn_budget", "status": "pass" },
+        { "id": "duration_budget", "status": "pass" },
+        { "id": "no_secret_leak", "status": "pass" }
+      ]
+    },
+    {
+      "id": "tool-denied-path-product-flow",
+      "status": "pass",
+      "verifiers": [
+        { "id": "trace_jsonl_parseable", "status": "pass" },
+        { "id": "assistant_text_contains", "status": "pass" },
+        { "id": "delivery_visible", "status": "pass" },
+        { "id": "error_observable", "status": "pass" },
+        { "id": "turn_budget", "status": "pass" },
+        { "id": "duration_budget", "status": "pass" },
+        { "id": "no_secret_leak", "status": "pass" }
+      ]
+    },
+    {
+      "id": "tool-error-observability",
+      "status": "pass",
+      "verifiers": [
+        { "id": "trace_jsonl_parseable", "status": "pass" },
+        { "id": "assistant_text_contains", "status": "pass" },
+        { "id": "delivery_visible", "status": "pass" },
+        { "id": "error_observable", "status": "pass" },
+        { "id": "turn_budget", "status": "pass" },
+        { "id": "duration_budget", "status": "pass" },
+        { "id": "no_secret_leak", "status": "pass" }
+      ]
+    },
+    {
+      "id": "validation-failed-product-flow",
+      "status": "pass",
+      "verifiers": [
+        { "id": "trace_jsonl_parseable", "status": "pass" },
+        { "id": "assistant_text_contains", "status": "pass" },
+        { "id": "delivery_visible", "status": "pass" },
+        { "id": "role_activated", "status": "pass" },
+        { "id": "command_failed", "status": "pass" },
+        { "id": "file_missing", "status": "pass" },
+        { "id": "turn_budget", "status": "pass" },
+        { "id": "duration_budget", "status": "pass" },
+        { "id": "no_secret_leak", "status": "pass" }
+      ]
+    }
+  ],
+  "summary": {
+    "total": 10,
+    "passed": 10,
+    "failed": 0
+  }
+}

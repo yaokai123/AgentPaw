@@ -1,0 +1,14 @@
+{
+  "name": "memory-cat",
+  "displayName": "MemoryCat",
+  "description": "Memory governance agent，负责长期记忆提取、审计、去重、隐私和 on-demand recall 边界。",
+  "promptFile": "memory-system-prompt.md",
+  "inheritBaseSkills": true,
+  "excludeBaseSkills": [
+    "OfficeCLI",
+    "WebCLI"
+  ],
+  "metadata": {
+    "petId": "memory-cat"
+  }
+}

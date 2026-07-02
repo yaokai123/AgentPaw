@@ -1,0 +1,52 @@
+{
+  "id": "multi-turn-agent-session-product-flow",
+  "title": "Nightly multi-turn AgentSession product flow preserves context and final delivery",
+  "mode": "agent_session",
+  "productArea": "agent-session",
+  "lanes": ["nightly"],
+  "prompt": "Run a multi-turn AgentSession product flow with a revision request and final delivery.",
+  "session": {
+    "key": "product:multi-turn-agent-session-product-flow",
+    "type": "chat",
+    "surface": "chat",
+    "roleName": "engineer-cat"
+  },
+  "turns": [
+    {
+      "input": "Draft a concise release note for the product benchmark automation.",
+      "response": {
+        "content": "Draft release note: product benchmark automation now has quick, full, and nightly lanes."
+      }
+    },
+    {
+      "input": "Revise it to mention fixed baselines and nightly artifacts.",
+      "response": {
+        "content": "Final release note: product benchmark automation now has quick, full, and nightly lanes, fixed quick/full baselines, and nightly replay artifacts."
+      }
+    }
+  ],
+  "expected": {
+    "assistantTextContains": "Final release note:",
+    "assistantTextContainsAll": [
+      "Draft release note:",
+      "Final release note:",
+      "fixed quick/full baselines",
+      "nightly replay artifacts"
+    ],
+    "roleName": "engineer-cat",
+    "verifiers": [
+      "trace_jsonl_parseable",
+      "assistant_text_contains",
+      "assistant_text_contains_all",
+      "delivery_visible",
+      "role_activated",
+      "turn_budget",
+      "duration_budget",
+      "no_secret_leak"
+    ]
+  },
+  "budgets": {
+    "maxTurns": 2,
+    "maxDurationMs": 15000
+  }
+}

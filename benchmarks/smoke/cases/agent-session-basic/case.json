@@ -1,0 +1,28 @@
+{
+  "id": "agent-session-basic",
+  "title": "AgentSession replay captures a real session trace",
+  "mode": "agent_session",
+  "prompt": "Run a single AgentSession turn with a scripted provider response.",
+  "session": {
+    "key": "replay:agent-session-basic",
+    "type": "chat",
+    "surface": "chat"
+  },
+  "turns": [
+    {
+      "input": "Run the AgentSession smoke turn.",
+      "response": {
+        "content": "AgentSession replay completed."
+      }
+    }
+  ],
+  "expected": {
+    "assistantTextContains": "AgentSession replay completed.",
+    "verifiers": [
+      "trace_jsonl_parseable",
+      "assistant_text_contains",
+      "no_secret_leak"
+    ]
+  }
+}
+

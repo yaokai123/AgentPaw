@@ -1,0 +1,51 @@
+{
+  "id": "engineer-task-product-flow",
+  "title": "EngineerCat product flow returns a validated implementation handoff",
+  "mode": "agent_session",
+  "productArea": "engineer",
+  "lanes": ["quick", "full", "nightly"],
+  "prompt": "Run an EngineerCat-style product handoff with validation evidence.",
+  "session": {
+    "key": "product:engineer-task-product-flow",
+    "type": "chat",
+    "surface": "chat",
+    "roleName": "engineer-cat"
+  },
+  "turns": [
+    {
+      "input": "Implement a tiny product-safe change and report validation.",
+      "response": {
+        "content": "Engineer handoff ready. Validation passed."
+      }
+    }
+  ],
+  "expected": {
+    "assistantTextContains": "Validation passed.",
+    "roleName": "engineer-cat",
+    "verifiers": [
+      "trace_jsonl_parseable",
+      "assistant_text_contains",
+      "delivery_visible",
+      "role_activated",
+      "command_passed",
+      "turn_budget",
+      "duration_budget",
+      "no_secret_leak"
+    ]
+  },
+  "validationCommands": [
+    {
+      "id": "engineer-handoff-validation",
+      "command": [
+        "node",
+        "-e",
+        "process.exit(0)"
+      ],
+      "timeoutMs": 5000
+    }
+  ],
+  "budgets": {
+    "maxTurns": 1,
+    "maxDurationMs": 10000
+  }
+}

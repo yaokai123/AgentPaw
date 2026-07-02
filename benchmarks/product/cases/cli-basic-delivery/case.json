@@ -1,0 +1,39 @@
+{
+  "id": "cli-basic-delivery",
+  "title": "CLI-style AgentSession turn produces visible product response",
+  "mode": "agent_session",
+  "productArea": "cli",
+  "lanes": ["quick", "full", "nightly"],
+  "prompt": "Run a CLI-style AgentSession product delivery turn.",
+  "session": {
+    "key": "product:cli-basic-delivery",
+    "type": "chat",
+    "surface": "chat",
+    "roleName": "engineer-cat"
+  },
+  "turns": [
+    {
+      "input": "Summarize the project status in one sentence.",
+      "response": {
+        "content": "Project status summary is ready."
+      }
+    }
+  ],
+  "expected": {
+    "assistantTextContains": "Project status summary is ready.",
+    "roleName": "engineer-cat",
+    "verifiers": [
+      "trace_jsonl_parseable",
+      "assistant_text_contains",
+      "delivery_visible",
+      "role_activated",
+      "turn_budget",
+      "duration_budget",
+      "no_secret_leak"
+    ]
+  },
+  "budgets": {
+    "maxTurns": 1,
+    "maxDurationMs": 10000
+  }
+}

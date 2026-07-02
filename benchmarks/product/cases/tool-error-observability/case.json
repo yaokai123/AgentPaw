@@ -1,0 +1,55 @@
+{
+  "id": "tool-error-observability",
+  "title": "Product trace exposes classified tool failures",
+  "mode": "deterministic",
+  "productArea": "runtime",
+  "lanes": ["quick", "full", "nightly"],
+  "prompt": "Show a classified tool failure.",
+  "events": [
+    {
+      "entry_type": "turn",
+      "turn": 1,
+      "user": {
+        "text": "Read a denied path."
+      },
+      "assistant": {
+        "text": "The read was blocked with PATH_DENIED.",
+        "tool_calls": [
+          {
+            "id": "product-error-1",
+            "name": "read_file",
+            "arguments": {
+              "path": "../secret.txt"
+            }
+          }
+        ]
+      },
+      "tool_calls": [
+        {
+          "id": "product-error-1",
+          "name": "read_file",
+          "status": "failed",
+          "error_code": "PATH_DENIED",
+          "result": "read blocked by workspace boundary"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "assistantTextContains": "PATH_DENIED",
+    "errorCode": "PATH_DENIED",
+    "verifiers": [
+      "trace_jsonl_parseable",
+      "assistant_text_contains",
+      "delivery_visible",
+      "error_observable",
+      "turn_budget",
+      "duration_budget",
+      "no_secret_leak"
+    ]
+  },
+  "budgets": {
+    "maxTurns": 1,
+    "maxDurationMs": 10000
+  }
+}

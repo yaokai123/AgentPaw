@@ -1,0 +1,71 @@
+name: State Backend Integration
+
+on:
+  workflow_dispatch:
+
+jobs:
+  redis-mysql:
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: xiaoba_root
+          MYSQL_DATABASE: xiaoba_integration
+          MYSQL_USER: xiaoba
+          MYSQL_PASSWORD: xiaoba_pass
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uxiaoba -pxiaoba_pass"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 30
+
+    env:
+      XIAOBA_STATE_BACKEND: hybrid
+      XIAOBA_STATE_INTEGRATION_REQUIRED: "true"
+      XIAOBA_REDIS_URL: redis://127.0.0.1:6379/0
+      XIAOBA_MYSQL_DSN: mysql://xiaoba:xiaoba_pass@127.0.0.1:3306/xiaoba_integration
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Run state backend integration lane
+        run: npm run integration:state-backend
+
+      - name: Run controlled EngineerTask Redis staging lane
+        env:
+          XIAOBA_TASK_BACKEND: redis
+          XIAOBA_ENGINEER_STAGING_REQUIRED: "true"
+        run: npm run staging:engineer-task -- --required
+
+      - name: Upload staging report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: engineer-task-redis-staging
+          path: data/staging/engineer-task/**
+          if-no-files-found: warn

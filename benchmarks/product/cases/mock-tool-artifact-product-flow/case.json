@@ -1,0 +1,80 @@
+{
+  "id": "mock-tool-artifact-product-flow",
+  "title": "Nightly AgentSession mock tool flow writes and captures artifact evidence",
+  "mode": "agent_session",
+  "productArea": "artifact",
+  "lanes": ["nightly"],
+  "prompt": "Use a mock product tool to write an artifact, capture trace evidence, and deliver a visible response.",
+  "session": {
+    "key": "product:mock-tool-artifact-product-flow",
+    "type": "chat",
+    "surface": "chat",
+    "roleName": "engineer-cat"
+  },
+  "mockTools": [
+    {
+      "name": "product_write_artifact"
+    }
+  ],
+  "turns": [
+    {
+      "input": "Create a product readiness note and tell me where it is.",
+      "responses": [
+        {
+          "content": "I will create the product readiness artifact now.",
+          "toolCalls": [
+            {
+              "id": "mock-artifact-call-1",
+              "type": "function",
+              "function": {
+                "name": "product_write_artifact",
+                "arguments": "{\"path\":\"output/mock-tool-readiness.md\",\"type\":\"markdown\",\"content\":\"# Product readiness\\n\\n- Mock tool wrote this artifact.\\n- Trace capture should expose artifact evidence.\\n\"}"
+              }
+            }
+          ]
+        },
+        {
+          "content": "Created product readiness note at output/mock-tool-readiness.md with captured artifact evidence."
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "assistantTextContains": "Created product readiness note",
+    "assistantTextContainsAll": [
+      "Created product readiness note",
+      "output/mock-tool-readiness.md"
+    ],
+    "artifactPath": "output/mock-tool-readiness.md",
+    "filePath": "output/mock-tool-readiness.md",
+    "roleName": "engineer-cat",
+    "verifiers": [
+      "trace_jsonl_parseable",
+      "assistant_text_contains",
+      "assistant_text_contains_all",
+      "delivery_visible",
+      "role_activated",
+      "artifact_manifest_present",
+      "file_exists",
+      "command_passed",
+      "turn_budget",
+      "duration_budget",
+      "no_secret_leak"
+    ]
+  },
+  "validationCommands": [
+    {
+      "id": "mock-tool-artifact-content",
+      "command": [
+        "node",
+        "-e",
+        "const fs=require('fs'); const text=fs.readFileSync('output/mock-tool-readiness.md','utf8'); process.exit(text.includes('Mock tool wrote this artifact') ? 0 : 1)"
+      ],
+      "timeoutMs": 5000
+    }
+  ],
+  "budgets": {
+    "maxTurns": 1,
+    "maxDurationMs": 15000
+  }
+}

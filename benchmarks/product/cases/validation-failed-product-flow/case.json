@@ -1,0 +1,57 @@
+{
+  "id": "validation-failed-product-flow",
+  "title": "ReviewerCat product flow blocks when validation fails",
+  "mode": "agent_session",
+  "productArea": "reviewer",
+  "lanes": ["quick", "full", "nightly"],
+  "prompt": "Run a ReviewerCat-style product gate decision when validation fails.",
+  "session": {
+    "key": "product:validation-failed-product-flow",
+    "type": "chat",
+    "surface": "chat",
+    "roleName": "reviewer-cat"
+  },
+  "turns": [
+    {
+      "input": "Review the handoff evidence and block the product gate if validation failed.",
+      "response": {
+        "content": "Reviewer decision: blocked. Validation failed with exit code 2, so this cannot be closed."
+      }
+    }
+  ],
+  "expected": {
+    "assistantTextContains": "Reviewer decision: blocked",
+    "roleName": "reviewer-cat",
+    "missingFilePath": "handoff/implementation.md",
+    "validationFailure": {
+      "commandId": "reviewer-gate-validation-fails",
+      "exitCode": 2
+    },
+    "verifiers": [
+      "trace_jsonl_parseable",
+      "assistant_text_contains",
+      "delivery_visible",
+      "role_activated",
+      "command_failed",
+      "file_missing",
+      "turn_budget",
+      "duration_budget",
+      "no_secret_leak"
+    ]
+  },
+  "validationCommands": [
+    {
+      "id": "reviewer-gate-validation-fails",
+      "command": [
+        "node",
+        "-e",
+        "process.exit(2)"
+      ],
+      "timeoutMs": 5000
+    }
+  ],
+  "budgets": {
+    "maxTurns": 1,
+    "maxDurationMs": 10000
+  }
+}

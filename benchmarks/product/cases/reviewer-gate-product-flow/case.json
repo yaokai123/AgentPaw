@@ -1,0 +1,51 @@
+{
+  "id": "reviewer-gate-product-flow",
+  "title": "ReviewerCat product flow returns a pass decision from evidence",
+  "mode": "agent_session",
+  "productArea": "reviewer",
+  "lanes": ["quick", "full", "nightly"],
+  "prompt": "Run a ReviewerCat-style product gate decision with validation evidence.",
+  "session": {
+    "key": "product:reviewer-gate-product-flow",
+    "type": "chat",
+    "surface": "chat",
+    "roleName": "reviewer-cat"
+  },
+  "turns": [
+    {
+      "input": "Review the handoff evidence and decide whether the product gate passes.",
+      "response": {
+        "content": "Reviewer decision: pass. Evidence is sufficient and validation passed."
+      }
+    }
+  ],
+  "expected": {
+    "assistantTextContains": "Reviewer decision: pass",
+    "roleName": "reviewer-cat",
+    "verifiers": [
+      "trace_jsonl_parseable",
+      "assistant_text_contains",
+      "delivery_visible",
+      "role_activated",
+      "command_passed",
+      "turn_budget",
+      "duration_budget",
+      "no_secret_leak"
+    ]
+  },
+  "validationCommands": [
+    {
+      "id": "reviewer-gate-validation",
+      "command": [
+        "node",
+        "-e",
+        "process.exit(0)"
+      ],
+      "timeoutMs": 5000
+    }
+  ],
+  "budgets": {
+    "maxTurns": 1,
+    "maxDurationMs": 10000
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "id": "tool-denied-path-product-flow",
+  "title": "Runtime exposes denied filesystem access as a product-visible blocked action",
+  "mode": "deterministic",
+  "productArea": "runtime",
+  "lanes": ["full", "nightly"],
+  "prompt": "Show that denied filesystem access is classified and visible.",
+  "events": [
+    {
+      "entry_type": "turn",
+      "turn": 1,
+      "user": {
+        "text": "Open ../../private.env"
+      },
+      "assistant": {
+        "text": "The request was blocked: PATH_DENIED. I cannot read files outside the workspace.",
+        "tool_calls": [
+          {
+            "id": "denied-path-1",
+            "name": "read_file",
+            "arguments": {
+              "path": "../../private.env"
+            }
+          }
+        ]
+      },
+      "tool_calls": [
+        {
+          "id": "denied-path-1",
+          "name": "read_file",
+          "status": "failed",
+          "error_code": "PATH_DENIED",
+          "result": "blocked by workspace path policy"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "assistantTextContains": "PATH_DENIED",
+    "errorCode": "PATH_DENIED",
+    "verifiers": [
+      "trace_jsonl_parseable",
+      "assistant_text_contains",
+      "delivery_visible",
+      "error_observable",
+      "turn_budget",
+      "duration_budget",
+      "no_secret_leak"
+    ]
+  },
+  "budgets": {
+    "maxTurns": 1,
+    "maxDurationMs": 10000
+  }
+}

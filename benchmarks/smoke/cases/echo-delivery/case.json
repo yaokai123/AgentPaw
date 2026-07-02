@@ -1,0 +1,28 @@
+{
+  "id": "echo-delivery",
+  "title": "Assistant delivery transcript is observable",
+  "mode": "deterministic",
+  "prompt": "Reply with the delivery acknowledgement.",
+  "events": [
+    {
+      "entry_type": "turn",
+      "turn": 1,
+      "user": {
+        "text": "Please acknowledge delivery."
+      },
+      "assistant": {
+        "text": "Delivery acknowledged."
+      },
+      "tool_calls": []
+    }
+  ],
+  "expected": {
+    "assistantTextContains": "Delivery acknowledged.",
+    "verifiers": [
+      "trace_jsonl_parseable",
+      "assistant_text_contains",
+      "no_secret_leak"
+    ]
+  }
+}
+

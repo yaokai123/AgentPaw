@@ -1,0 +1,98 @@
+{
+  "id": "reviewer-tool-execution-product-flow",
+  "title": "Nightly ReviewerCat executes eval preparation fixture without external services",
+  "mode": "agent_session",
+  "productArea": "reviewer",
+  "lanes": ["nightly"],
+  "prompt": "Run ReviewerCat eval preparation against a tiny local Node fixture and verify generated review artifacts.",
+  "session": {
+    "key": "product:reviewer-tool-execution-product-flow",
+    "type": "chat",
+    "surface": "chat",
+    "roleName": "reviewer-cat"
+  },
+  "roleFixture": {
+    "toolManager": "role_aware"
+  },
+  "fixtureFiles": [
+    {
+      "path": "package.json",
+      "content": "{\"name\":\"reviewer-fixture\",\"scripts\":{\"test\":\"node --test\"},\"dependencies\":{\"commander\":\"^11.0.0\"}}\n"
+    },
+    {
+      "path": "src/index.js",
+      "content": "export function main() { return 'ok'; }\n"
+    }
+  ],
+  "turns": [
+    {
+      "input": "Prepare a review eval plan for this local fixture.",
+      "responses": [
+        {
+          "content": "I will prepare the ReviewerCat eval artifacts now.",
+          "toolCalls": [
+            {
+              "id": "reviewer-eval-fixture-1",
+              "type": "function",
+              "function": {
+                "name": "reviewer_eval_prepare",
+                "arguments": "{\"review_id\":\"product-reviewer-fixture\",\"request\":\"Verify the local CLI fixture.\",\"changed_files\":[\"src/index.js\"],\"max_chars\":1200}"
+              }
+            }
+          ]
+        },
+        {
+          "content": "ReviewerCat eval preparation completed for product-reviewer-fixture with review eval plan and test matrix artifacts."
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "assistantTextContains": "ReviewerCat eval preparation completed",
+    "assistantTextContainsAll": [
+      "ReviewerCat eval preparation completed",
+      "review eval plan",
+      "test matrix"
+    ],
+    "artifactPath": "runtime/role-tool-snapshot.json",
+    "filePath": "data/reviewer-runs/product-reviewer-fixture/review-eval-plan.md",
+    "roleName": "reviewer-cat",
+    "roleTools": [
+      "reviewer_eval_prepare",
+      "reviewer_module_test",
+      "codex_job_status"
+    ],
+    "toolName": "reviewer_eval_prepare",
+    "verifiers": [
+      "trace_jsonl_parseable",
+      "assistant_text_contains",
+      "assistant_text_contains_all",
+      "delivery_visible",
+      "role_activated",
+      "runtime_snapshot_present",
+      "role_tool_available",
+      "tool_call_succeeded",
+      "artifact_manifest_present",
+      "file_exists",
+      "command_passed",
+      "turn_budget",
+      "duration_budget",
+      "no_secret_leak"
+    ]
+  },
+  "validationCommands": [
+    {
+      "id": "reviewer-eval-artifacts",
+      "command": [
+        "node",
+        "-e",
+        "const fs=require('fs'); const plan='data/reviewer-runs/product-reviewer-fixture/review-eval-plan.md'; const matrix='data/reviewer-runs/product-reviewer-fixture/test-matrix.md'; process.exit(fs.existsSync(plan) && fs.existsSync(matrix) && fs.readFileSync(plan,'utf8').includes('Review Eval Plan') ? 0 : 1)"
+      ],
+      "timeoutMs": 5000
+    }
+  ],
+  "budgets": {
+    "maxTurns": 1,
+    "maxDurationMs": 15000
+  }
+}

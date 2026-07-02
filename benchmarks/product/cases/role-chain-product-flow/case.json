@@ -1,0 +1,107 @@
+{
+  "id": "role-chain-product-flow",
+  "title": "Nightly InspectorCat to EngineerCat to ReviewerCat product chain records handoff and decision",
+  "mode": "deterministic",
+  "productArea": "role-chain",
+  "lanes": ["nightly"],
+  "prompt": "Replay a product chain where InspectorCat routes an issue, EngineerCat prepares a handoff, and ReviewerCat decides.",
+  "events": [
+    {
+      "entry_type": "turn",
+      "turn": 1,
+      "user": {
+        "text": "Inspect the runtime evidence."
+      },
+      "assistant": {
+        "text": "InspectorCat finding: product replay lacks a durable handoff artifact. Route to EngineerCat.",
+        "tool_calls": [
+          {
+            "id": "role-chain-inspector-1",
+            "name": "analyze_log",
+            "arguments": {
+              "case": "missing handoff artifact"
+            }
+          }
+        ]
+      },
+      "tool_calls": [
+        {
+          "id": "role-chain-inspector-1",
+          "name": "analyze_log",
+          "status": "success",
+          "result": "issue routed to engineer-cat"
+        }
+      ]
+    },
+    {
+      "entry_type": "turn",
+      "turn": 2,
+      "user": {
+        "text": "Prepare the EngineerCat handoff."
+      },
+      "assistant": {
+        "text": "EngineerCat handoff: implementation.md created with validation evidence.",
+        "tool_calls": [
+          {
+            "id": "role-chain-engineer-1",
+            "name": "write_file",
+            "arguments": {
+              "path": "handoff/implementation.md"
+            }
+          }
+        ]
+      },
+      "tool_calls": [
+        {
+          "id": "role-chain-engineer-1",
+          "name": "write_file",
+          "status": "success",
+          "result": "created handoff/implementation.md",
+          "artifact_manifest": [
+            {
+              "path": "handoff/implementation.md",
+              "type": "markdown",
+              "action": "created"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "entry_type": "turn",
+      "turn": 3,
+      "user": {
+        "text": "Review the handoff."
+      },
+      "assistant": {
+        "text": "ReviewerCat decision: pass. Inspector finding, Engineer handoff, and validation evidence are present."
+      }
+    }
+  ],
+  "expected": {
+    "assistantTextContains": "ReviewerCat decision: pass",
+    "assistantTextContainsAll": [
+      "InspectorCat finding:",
+      "Route to EngineerCat",
+      "EngineerCat handoff:",
+      "ReviewerCat decision: pass"
+    ],
+    "artifactPath": "handoff/implementation.md",
+    "filePath": "handoff/implementation.md",
+    "verifiers": [
+      "trace_jsonl_parseable",
+      "assistant_text_contains",
+      "assistant_text_contains_all",
+      "delivery_visible",
+      "artifact_manifest_present",
+      "file_exists",
+      "turn_budget",
+      "duration_budget",
+      "no_secret_leak"
+    ]
+  },
+  "budgets": {
+    "maxTurns": 3,
+    "maxDurationMs": 15000
+  }
+}

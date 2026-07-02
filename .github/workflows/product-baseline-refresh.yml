@@ -1,0 +1,61 @@
+name: Product Baseline Refresh
+
+on:
+  workflow_dispatch:
+    inputs:
+      lane:
+        description: 'Product baseline lane to refresh'
+        required: true
+        default: quick
+        type: choice
+        options:
+          - quick
+          - full
+
+concurrency:
+  group: product-baseline-refresh-${{ github.ref }}-${{ inputs.lane }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '20'
+  NPM_INSTALL_FLAGS: '--prefer-offline --no-audit --fund=false'
+
+jobs:
+  refresh-baseline:
+    name: Refresh product baseline artifact
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci ${{ env.NPM_INSTALL_FLAGS }}
+
+      - name: Refresh selected product baseline
+        run: >
+          npm run replay:product:refresh-baseline --
+          --lane ${{ inputs.lane }}
+          --baseline-out data/replay-product-baseline-refresh/review/${{ inputs.lane }}-scorecard.json
+
+      - name: Upload refreshed baseline and replay evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: product-baseline-refresh-${{ inputs.lane }}-${{ github.run_id }}
+          if-no-files-found: error
+          retention-days: 30
+          path: |
+            data/replay-product-baseline-refresh/**/*.json
+            data/replay-product-baseline-refresh/**/*.md
+            data/replay-product-baseline-refresh/**/*.jsonl

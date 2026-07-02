@@ -1,0 +1,92 @@
+{
+  "id": "dashboard-pet-status-e2e",
+  "title": "Dashboard and Pet services expose product status endpoints",
+  "mode": "service_http",
+  "productArea": "dashboard-pet",
+  "lanes": ["nightly"],
+  "prompt": "Start real local Dashboard and Pet services and verify user-visible status endpoints.",
+  "timeoutMs": 20000,
+  "services": [
+    {
+      "id": "dashboard",
+      "command": [
+        "node",
+        "node_modules/tsx/dist/cli.mjs",
+        "src/index.ts",
+        "dashboard",
+        "--port",
+        "$PORT",
+        "--host",
+        "127.0.0.1"
+      ],
+      "endpoints": [
+        {
+          "id": "root_status",
+          "path": "/status",
+          "expectedStatus": 200,
+          "expectedJson": {
+            "service": "dashboard"
+          }
+        },
+        {
+          "id": "api_status",
+          "path": "/api/status",
+          "expectedStatus": 200
+        }
+      ]
+    },
+    {
+      "id": "pet",
+      "command": [
+        "node",
+        "node_modules/tsx/dist/cli.mjs",
+        "src/index.ts",
+        "pet",
+        "--port",
+        "$PORT",
+        "--host",
+        "127.0.0.1",
+        "--no-desktop"
+      ],
+      "endpoints": [
+        {
+          "id": "root_status",
+          "path": "/status",
+          "expectedStatus": 200,
+          "expectedJson": {
+            "service": "pet"
+          }
+        },
+        {
+          "id": "api_status",
+          "path": "/api/status",
+          "expectedStatus": 200,
+          "expectedJson": {
+            "service": "pet"
+          }
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "assistantTextContainsAll": [
+      "dashboard:root_status 200 ok",
+      "dashboard:api_status 200 ok",
+      "pet:root_status 200 ok",
+      "pet:api_status 200 ok"
+    ],
+    "verifiers": [
+      "trace_jsonl_parseable",
+      "service_http_ok",
+      "assistant_text_contains_all",
+      "delivery_visible",
+      "turn_budget",
+      "duration_budget",
+      "no_secret_leak"
+    ]
+  },
+  "budgets": {
+    "maxTurns": 1,
+    "maxDurationMs": 20000
+  }
+}

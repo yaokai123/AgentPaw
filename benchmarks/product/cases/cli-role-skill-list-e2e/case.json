@@ -1,0 +1,37 @@
+{
+  "id": "cli-role-skill-list-e2e",
+  "title": "Real CLI role command lists role-specific skills",
+  "mode": "cli_e2e",
+  "productArea": "cli",
+  "lanes": ["nightly"],
+  "prompt": "Run a real XiaoBa CLI process with ReviewerCat active and list available skills.",
+  "command": [
+    "node",
+    "node_modules/tsx/dist/cli.mjs",
+    "src/index.ts",
+    "--role",
+    "reviewer-cat",
+    "skill",
+    "list"
+  ],
+  "cwd": "project",
+  "timeoutMs": 20000,
+  "expected": {
+    "assistantTextContains": "case-review",
+    "roleName": "reviewer-cat",
+    "verifiers": [
+      "trace_jsonl_parseable",
+      "cli_exit_zero",
+      "assistant_text_contains",
+      "delivery_visible",
+      "role_activated",
+      "turn_budget",
+      "duration_budget",
+      "no_secret_leak"
+    ]
+  },
+  "budgets": {
+    "maxTurns": 1,
+    "maxDurationMs": 20000
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "security-cat",
+  "displayName": "SecurityCat",
+  "description": "Security boundary agent，负责权限、凭证、危险工具调用、Dashboard/Pet 控制面和 skill 安装安全审查。",
+  "promptFile": "security-system-prompt.md",
+  "inheritBaseSkills": true,
+  "excludeBaseSkills": [
+    "OfficeCLI",
+    "WebCLI"
+  ],
+  "metadata": {
+    "petId": "security-cat"
+  }
+}

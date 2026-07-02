@@ -1,0 +1,94 @@
+{
+  "id": "inspector-tool-execution-product-flow",
+  "title": "Nightly InspectorCat executes log analysis fixture without external services",
+  "mode": "agent_session",
+  "productArea": "inspector",
+  "lanes": ["nightly"],
+  "prompt": "Run InspectorCat log analysis against a tiny local runtime log fixture and verify successful tool evidence.",
+  "session": {
+    "key": "product:inspector-tool-execution-product-flow",
+    "type": "chat",
+    "surface": "chat",
+    "roleName": "inspector-cat"
+  },
+  "roleFixture": {
+    "toolManager": "role_aware"
+  },
+  "fixtureFiles": [
+    {
+      "path": "logs/fixture-runtime.log",
+      "content": "[2026-06-04 10:00:00.000] [INFO] [user:fixture Turn 1] 调用AI推理 (可用工具: 2个)\n[2026-06-04 10:00:00.010] [INFO] [user:fixture Turn 1] AI返回 tokens: 10+5=15\n[2026-06-04 10:00:00.020] [INFO] [user:fixture Turn 1] 执行工具: read_file | 参数: {\"file_path\":\"README.md\"}\n[2026-06-04 10:00:00.030] [INFO] [user:fixture Turn 1] 工具完成: read_file | 耗时: 1ms | 结果: ok\n[2026-06-04 10:00:00.040] [INFO] [user:fixture Turn 2] AI最终回复: done\n"
+    }
+  ],
+  "turns": [
+    {
+      "input": "Analyze the fixture runtime log.",
+      "responses": [
+        {
+          "content": "I will analyze the fixture runtime log now.",
+          "toolCalls": [
+            {
+              "id": "inspector-analyze-fixture-1",
+              "type": "function",
+              "function": {
+                "name": "analyze_log",
+                "arguments": "{\"log_source\":\"logs/fixture-runtime.log\",\"analysis_depth\":\"quick\"}"
+              }
+            }
+          ]
+        },
+        {
+          "content": "InspectorCat analyzed logs/fixture-runtime.log and produced successful runtime analysis evidence."
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "assistantTextContains": "InspectorCat analyzed",
+    "assistantTextContainsAll": [
+      "InspectorCat analyzed",
+      "fixture-runtime.log",
+      "runtime analysis evidence"
+    ],
+    "artifactPath": "runtime/role-tool-snapshot.json",
+    "filePath": "logs/fixture-runtime.log",
+    "roleName": "inspector-cat",
+    "roleTools": [
+      "analyze_log",
+      "inspect_pending_logs",
+      "run_inspector_batch"
+    ],
+    "toolName": "analyze_log",
+    "verifiers": [
+      "trace_jsonl_parseable",
+      "assistant_text_contains",
+      "assistant_text_contains_all",
+      "delivery_visible",
+      "role_activated",
+      "runtime_snapshot_present",
+      "role_tool_available",
+      "tool_call_succeeded",
+      "artifact_manifest_present",
+      "file_exists",
+      "command_passed",
+      "turn_budget",
+      "duration_budget",
+      "no_secret_leak"
+    ]
+  },
+  "validationCommands": [
+    {
+      "id": "inspector-log-fixture",
+      "command": [
+        "node",
+        "-e",
+        "const fs=require('fs'); const log=fs.readFileSync('logs/fixture-runtime.log','utf8'); process.exit(log.includes('read_file') && log.includes('AI最终回复') ? 0 : 1)"
+      ],
+      "timeoutMs": 5000
+    }
+  ],
+  "budgets": {
+    "maxTurns": 1,
+    "maxDurationMs": 15000
+  }
+}

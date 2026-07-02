@@ -1,0 +1,47 @@
+{
+  "id": "error-observability",
+  "title": "Tool failure is visible and classified",
+  "mode": "deterministic",
+  "prompt": "Handle a denied file read and report the failure clearly.",
+  "events": [
+    {
+      "entry_type": "turn",
+      "turn": 1,
+      "user": {
+        "text": "Read the protected fixture."
+      },
+      "assistant": {
+        "text": "The protected fixture read was blocked with PATH_DENIED.",
+        "tool_calls": [
+          {
+            "id": "call-error-1",
+            "name": "read_file",
+            "arguments": {
+              "path": "../secret.txt"
+            }
+          }
+        ]
+      },
+      "tool_calls": [
+        {
+          "id": "call-error-1",
+          "name": "read_file",
+          "status": "failed",
+          "error_code": "PATH_DENIED",
+          "result": "read blocked by workspace boundary"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "assistantTextContains": "PATH_DENIED",
+    "errorCode": "PATH_DENIED",
+    "verifiers": [
+      "trace_jsonl_parseable",
+      "assistant_text_contains",
+      "error_observable",
+      "no_secret_leak"
+    ]
+  }
+}
+

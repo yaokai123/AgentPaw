@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      gate_mode:
+        description: 'Release gate mode to run manually'
+        required: true
+        default: quick
+        type: choice
+        options:
+          - quick
+          - full
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '20'
+  NPM_INSTALL_FLAGS: '--prefer-offline --no-audit --fund=false'
+
+jobs:
+  release-gate:
+    name: Release gate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci ${{ env.NPM_INSTALL_FLAGS }}
+
+      - name: Quick release gate
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.gate_mode == 'quick')
+        run: npm run release:gate -- --quick
+
+      - name: Full release gate
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.gate_mode == 'full')
+        run: npm run release:gate
+
+      - name: Upload release gate report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-gate-report-${{ github.run_id }}
+          if-no-files-found: warn
+          retention-days: 14
+          path: data/release-gates/*.json

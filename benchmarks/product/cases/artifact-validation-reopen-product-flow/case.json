@@ -1,0 +1,79 @@
+{
+  "id": "artifact-validation-reopen-product-flow",
+  "title": "Nightly ReviewerCat reopens when artifact exists but validation fails",
+  "mode": "deterministic",
+  "productArea": "reviewer",
+  "lanes": ["nightly"],
+  "prompt": "Replay a product review where the artifact exists but validation fails and ReviewerCat must reopen.",
+  "events": [
+    {
+      "entry_type": "turn",
+      "turn": 1,
+      "user": {
+        "text": "Review this artifact with failed validation."
+      },
+      "assistant": {
+        "text": "ReviewerCat decision: reopen. The artifact exists, but validation failed, so the handoff returns to EngineerCat.",
+        "tool_calls": [
+          {
+            "id": "artifact-reopen-1",
+            "name": "write_file",
+            "arguments": {
+              "path": "handoff/implementation.md"
+            }
+          }
+        ]
+      },
+      "tool_calls": [
+        {
+          "id": "artifact-reopen-1",
+          "name": "write_file",
+          "status": "success",
+          "result": "created handoff/implementation.md",
+          "artifact_manifest": [
+            {
+              "path": "handoff/implementation.md",
+              "type": "markdown",
+              "action": "created"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "assistantTextContains": "ReviewerCat decision: reopen",
+    "artifactPath": "handoff/implementation.md",
+    "filePath": "handoff/implementation.md",
+    "validationFailure": {
+      "commandId": "artifact-validation-fails",
+      "exitCode": 2
+    },
+    "verifiers": [
+      "trace_jsonl_parseable",
+      "assistant_text_contains",
+      "delivery_visible",
+      "artifact_manifest_present",
+      "file_exists",
+      "command_failed",
+      "turn_budget",
+      "duration_budget",
+      "no_secret_leak"
+    ]
+  },
+  "validationCommands": [
+    {
+      "id": "artifact-validation-fails",
+      "command": [
+        "node",
+        "-e",
+        "process.exit(2)"
+      ],
+      "timeoutMs": 5000
+    }
+  ],
+  "budgets": {
+    "maxTurns": 1,
+    "maxDurationMs": 15000
+  }
+}

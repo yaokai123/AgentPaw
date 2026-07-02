@@ -1,0 +1,10 @@
+node_modules
+dist
+release
+logs
+data
+memory
+output
+.git
+.env
+*.log

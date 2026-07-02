@@ -1,0 +1,41 @@
+{
+  "id": "missing-artifact-product-flow",
+  "title": "ReviewerCat blocks when an EngineerCat handoff is missing the required artifact",
+  "mode": "agent_session",
+  "productArea": "artifact",
+  "lanes": ["full", "nightly"],
+  "prompt": "Run a product gate where a required EngineerCat handoff artifact is missing.",
+  "session": {
+    "key": "product:missing-artifact-product-flow",
+    "type": "chat",
+    "surface": "chat",
+    "roleName": "reviewer-cat"
+  },
+  "turns": [
+    {
+      "input": "Review the EngineerCat handoff. The implementation artifact is missing.",
+      "response": {
+        "content": "Reviewer decision: blocked. Required artifact handoff/implementation.md is missing."
+      }
+    }
+  ],
+  "expected": {
+    "assistantTextContains": "Reviewer decision: blocked",
+    "roleName": "reviewer-cat",
+    "missingFilePath": "handoff/implementation.md",
+    "verifiers": [
+      "trace_jsonl_parseable",
+      "assistant_text_contains",
+      "delivery_visible",
+      "role_activated",
+      "file_missing",
+      "turn_budget",
+      "duration_budget",
+      "no_secret_leak"
+    ]
+  },
+  "budgets": {
+    "maxTurns": 1,
+    "maxDurationMs": 10000
+  }
+}

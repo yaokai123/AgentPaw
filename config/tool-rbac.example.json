@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "global": {
+    "deny": []
+  },
+  "tenants": {
+    "tenant-a": {
+      "allow": [
+        "read_file",
+        "grep",
+        "glob",
+        "inspect_evidence",
+        "send_text"
+      ],
+      "roles": {
+        "developer": {
+          "description": "Can read normal workspace files.",
+          "allow": [
+            "read_file",
+            "grep",
+            "glob"
+          ],
+          "resources": [
+            {
+              "id": "workspace-read-only",
+              "effect": "allow",
+              "tools": [
+                "read_file",
+                "grep",
+                "glob"
+              ],
+              "actions": [
+                "read"
+              ],
+              "resourceTypes": [
+                "file"
+              ],
+              "requireWorkspace": true
+            }
+          ]
+        },
+        "engineer-cat": {
+          "inherits": [
+            "developer"
+          ],
+          "allow": [
+            "execute_shell",
+            "write_file",
+            "edit_file"
+          ]
+        }
+      },
+      "users": {
+        "restricted-user": {
+          "status": "active",
+          "roles": [
+            "developer"
+          ],
+          "deny": [
+            "execute_shell",
+            "send_file"
+          ]
+        },
+        "disabled-user": {
+          "status": "disabled"
+        }
+      },
+      "resources": [
+        {
+          "id": "block-prod-secrets",
+          "effect": "deny",
+          "tools": [
+            "read_file",
+            "grep",
+            "send_file"
+          ],
+          "actions": [
+            "read",
+            "send"
+          ],
+          "resourceTypes": [
+            "file"
+          ],
+          "sensitivities": [
+            "secret"
+          ],
+          "resourceIncludes": "prod-secret"
+        },
+        {
+          "id": "deny-file-access-outside-workspace",
+          "effect": "deny",
+          "tools": [
+            "read_file",
+            "write_file",
+            "edit_file",
+            "send_file"
+          ],
+          "resourceTypes": [
+            "file"
+          ],
+          "denyOutsideWorkspace": true
+        }
+      ]
+    }
+  }
+}
