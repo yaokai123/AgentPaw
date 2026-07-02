@@ -36,7 +36,7 @@
   <text x="126" y="280" class="body">任务画布 / Metadata</text>
 
   <rect x="96" y="374" width="240" height="126" rx="22" class="card"/>
-  <text x="126" y="416" class="label">Replay & Scorecard</text>
+  <text x="126" y="416" class="label">Replay &amp; Scorecard</text>
   <text x="126" y="448" class="body">product replay</text>
   <text x="126" y="472" class="body">skill eval / SWE-bench</text>
 

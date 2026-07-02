@@ -124,11 +124,11 @@
 
   <!-- State and Evaluation -->
   <rect x="250" y="670" width="424" height="96" rx="26" class="card"/>
-  <text x="282" y="708" class="section">06 State & Evidence</text>
+  <text x="282" y="708" class="section">06 State &amp; Evidence</text>
   <text x="282" y="740" class="small">Local JSONL · Redis Session · MySQL Memory/Evidence/Audit · Task Canvas</text>
 
   <rect x="724" y="670" width="424" height="96" rx="26" class="card"/>
-  <text x="756" y="708" class="section">07 Evaluation & Release Gates</text>
+  <text x="756" y="708" class="section">07 Evaluation &amp; Release Gates</text>
   <text x="756" y="740" class="small">Product Replay · Skill Eval · SWE-bench Pilot · Scorecard</text>
 
   <!-- Main arrows -->
