@@ -395,6 +395,10 @@ Not complete:
 - 2026-06-20: Added Skill Factory P1-P5 measurable-asset baseline: `benchmarks/skills`, deterministic Skill Eval scorecards, publish/rollback/deprecate state, quality metrics JSONL, non-published improvement drafts, Dashboard Skill Factory API, and docs/ops gates. Verification: `npm.cmd run build` passed; targeted Skill Factory/Skill Registry/Dashboard Skill Factory API tests passed 6/6; `skill:eval` and `skill:eval:all` passed for `remember` with score 300/300; `skill:release publish` published `remember@1.0.0`; `skill:metrics` returned eval/release/improvement events; `skill:improve` wrote an improvement draft; `docs:gate` passed 141 checks; `ops:health` passed 128 checks. Full `npm.cmd test` was started but later suites stopped emitting output for several minutes, so the run was terminated and is not counted as a full-suite pass.
 - 2026-06-21: Added lane-aware full-test runner and state readiness guard. `run-tests.mjs` now runs selected test lanes per file with timeout diagnostics; `state-readiness.mjs` checks Redis, MySQL migration/table readiness, and Cost schema round trips, and prod start scripts run it before launching services.
 
+## Homepage Verification Log
+
+- 2026-08-02: Refined the public AgentPaw GitHub homepage in Chinese and English, replaced the README Mermaid architecture sketch with the branded `assets/agentpaw-platform-architecture.svg`, and aligned the diagram with the existing Surfaces → Runtime → Roles/Tools → Evidence/Evaluation boundaries in `docs/SPEC.md`. Verification: SVG XML parse and raster visual review passed, `npm.cmd run build` passed, and `npm.cmd run docs:gate` passed 141 checks.
+
 ## Risks / Open Questions
 
 - Tool-call inspection must consume the existing structured result/evidence boundary rather than create a second, incompatible event log.
