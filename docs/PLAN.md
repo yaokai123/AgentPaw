@@ -398,6 +398,7 @@ Not complete:
 ## Homepage Verification Log
 
 - 2026-08-02: Refined the public AgentPaw GitHub homepage in Chinese and English, replaced the README Mermaid architecture sketch with the branded `assets/agentpaw-platform-architecture.svg`, and aligned the diagram with the existing Surfaces → Runtime → Roles/Tools → Evidence/Evaluation boundaries in `docs/SPEC.md`. Verification: SVG XML parse and raster visual review passed, `npm.cmd run build` passed, and `npm.cmd run docs:gate` passed 141 checks.
+- 2026-08-02: Replaced the nested `tsx` CLI test launch with Node's native `--import tsx --test` entrypoint after two Linux CI runs exited before TAP output in `swebench-tool-hardening.test.ts`; the per-file process, timeout, and Node 24 isolation policy remain unchanged. Verification: focused SWE-bench tool-hardening and Skill Factory tests passed 10/10, `npm.cmd run build` passed, and `npm.cmd run docs:gate` passed 141 checks; remote full-runner evidence remains pending the next push.
 
 ## Risks / Open Questions
 

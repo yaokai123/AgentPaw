@@ -2,10 +2,8 @@
 
 import { spawn } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import path from 'node:path';
 
-const require = createRequire(import.meta.url);
 const testRoot = path.resolve('tests');
 const DEFAULT_TIMEOUT_MS = 120000;
 const MAX_CAPTURED_OUTPUT_CHARS = 2 * 1024 * 1024;
@@ -184,12 +182,11 @@ function normalizeNodeTestArgs(args) {
 }
 
 async function runTestFile(file, nodeTestArgs, timeoutMs) {
-  const tsxCli = require.resolve('tsx/cli');
   const relative = path.relative(process.cwd(), file);
   const startedAt = Date.now();
   console.log(`▶ test:file ${relative}`);
 
-  const child = spawn(process.execPath, [tsxCli, '--test', ...nodeTestArgs, file], {
+  const child = spawn(process.execPath, ['--import', 'tsx', '--test', ...nodeTestArgs, file], {
     stdio: ['ignore', 'pipe', 'pipe'],
     env: defaultEnv(),
   });
@@ -276,8 +273,7 @@ function flushCapturedOutput(stdout, stderr, stdoutTruncated, stderrTruncated) {
 }
 
 async function runTogether(files, nodeTestArgs) {
-  const tsxCli = require.resolve('tsx/cli');
-  const child = spawn(process.execPath, [tsxCli, '--test', ...nodeTestArgs, ...files], {
+  const child = spawn(process.execPath, ['--import', 'tsx', '--test', ...nodeTestArgs, ...files], {
     stdio: 'inherit',
     env: defaultEnv(),
   });
