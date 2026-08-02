@@ -292,6 +292,10 @@ export class SessionTurnLogger {
       .replace(/\/(?:Users|home|share\/home)\/[^/\s"']+/g, match => {
         const prefix = match.startsWith('/share/home/') ? '/share/home' : match.startsWith('/Users/') ? '/Users' : '/home';
         return `${prefix}/[USER]`;
+      })
+      .replace(/\/(?:tmp|var\/tmp)\/[^/\s"']+/g, match => {
+        const prefix = match.startsWith('/var/tmp/') ? '/var/tmp' : '/tmp';
+        return `${prefix}/[TEMP]`;
       });
   }
 

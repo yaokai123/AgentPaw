@@ -194,7 +194,8 @@ describe('Logger', () => {
       },
     ]);
     assert.equal(entry.assistant.tool_calls[2].sandbox_evidence.type, 'docker');
-    assert.match(entry.assistant.tool_calls[2].sandbox_evidence.mountSource, /\[USER\].*project$/);
+    assert.match(entry.assistant.tool_calls[2].sandbox_evidence.mountSource, /\[(?:USER|TEMP)\].*project$/);
+    assert.ok(!entry.assistant.tool_calls[2].sandbox_evidence.mountSource.includes(testRoot));
     assert.equal(entry.assistant.tool_calls[2].audit_evidence.decision, 'allowed');
     assert.equal(entry.assistant.tool_calls[2].audit_evidence.tenantId, 'tenant-demo');
     assert.equal(entry.assistant.tool_calls[2].audit_evidence.resourceScope, entry.assistant.tool_calls[2].artifact_manifest[0].path);

@@ -10,6 +10,10 @@ const RULES: Array<{ pattern: RegExp; replacement: string | ((substring: string)
       return `${prefix}/[USER]`;
     },
   },
+  {
+    pattern: /\/(?:tmp|var\/tmp)\/[^/\s"']+/g,
+    replacement: match => `${match.startsWith('/var/tmp/') ? '/var/tmp' : '/tmp'}/[TEMP]`,
+  },
   { pattern: /\b(?:\d{1,3}\.){3}\d{1,3}\b/g, replacement: '[REDACTED_IP]' },
 ];
 

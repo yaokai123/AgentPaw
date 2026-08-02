@@ -141,7 +141,7 @@ export class GrepTool implements Tool {
 
   private async executeWithRipgrep(args: any, searchPath: string, context: ToolExecutionContext): Promise<string> {
     const { pattern, path: originalPath, glob: globPattern, type: fileType, case_insensitive = false, context: contextLines, output_mode = 'files', limit = DEFAULT_LIMIT, offset = 0 } = args;
-    const rgArgs: string[] = ['--color=never', '--no-heading', '--hidden'];
+    const rgArgs: string[] = ['--color=never', '--no-heading', '--with-filename', '--hidden'];
     
     for (const dir of VCS_DIRECTORIES_TO_EXCLUDE) rgArgs.push('--glob', `!${dir}`);
     rgArgs.push('--max-columns', '500');

@@ -214,7 +214,8 @@ async function runTestFile(file, nodeTestArgs, timeoutMs) {
 
   const result = await new Promise((resolve) => {
     child.on('error', error => resolve({ code: 1, signal: null, error }));
-    child.on('exit', (code, signal) => resolve({ code, signal, error: null }));
+    // Wait for close rather than exit so captured stdout/stderr pipes are fully drained.
+    child.on('close', (code, signal) => resolve({ code, signal, error: null }));
   });
   clearTimeout(timer);
 
