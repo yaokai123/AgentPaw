@@ -47,11 +47,8 @@ skills/_learned/
 skills/bio-skills/
 
 # Unreviewed role drafts
-roles/inspector-cat/SPEC.md
-roles/inspector-cat/PLAN.md
-roles/researcher-cat/SPEC.md
-roles/researcher-cat/PLAN.md
-roles/reviewer-cat/PLAN.md
+# Required InspectorCat, ResearcherCat, and ReviewerCat SPEC/PLAN files are
+# versioned because the repository docs gate validates them in clean clones.
 roles/secretary-cat/
 src/roles/secretary-cat/
 tests/secretary-cat-role.test.ts

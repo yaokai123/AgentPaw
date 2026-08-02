@@ -288,6 +288,8 @@ Not complete:
 
 ## Verification Log
 
+- 2026-08-02: Fixed clean-clone documentation verification by versioning the InspectorCat and ResearcherCat `SPEC.md`/`PLAN.md` files plus ReviewerCat `PLAN.md`; these files were required by `docs:gate` but previously excluded by `.gitignore`. Verification: the initial AgentPaw GitHub CI exposed the five missing files; local `npm.cmd run docs:gate` passed 141 checks before republishing.
+
 - 2026-08-02: Rebranded the public repository, npm metadata, and desktop product presentation from XiaoBa-CLI to AgentPaw. Existing `XiaoBa`, `xiaoba`, and `XIAOBA_*` identifiers remain compatibility contracts. Added bilingual GitHub homepages and a new project hero asset. Verification: `npm.cmd run build` passed and `npm.cmd run docs:gate` passed 141 checks.
 
 - 2026-08-02: Added a repeatable AgentSession end-to-end load benchmark with a deterministic Provider Stub and real ConversationRunner, ToolManager, session log, and filesystem EvidenceStore paths. Formal concurrency 1/4/8/16 run completed 600/600 sessions with zero errors, zero duplicate tool calls, and 100% raw/ledger/canvas evidence completeness; throughput peaked at 5.01 tasks/s at concurrency 4 and degraded to 3.73 tasks/s with P95 5.56 seconds at concurrency 16, making the high-concurrency local session/evidence I/O path the next profiling target.
