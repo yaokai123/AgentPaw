@@ -288,6 +288,8 @@ Not complete:
 
 ## Verification Log
 
+- 2026-08-02: Updated GitHub workflows from Node 20 to Node 24 after two clean-run CI attempts exposed nondeterministic Node 20 test-runner IPC failures (`Unable to deserialize cloned data due to invalid or unsupported version`) across otherwise passing test files. The same focused files passed locally under Node 20 outside the failing isolation path; Node 24 is the maintained workflow baseline used for the final full-suite rerun.
+
 - 2026-08-02: Fixed clean-clone documentation verification by versioning the InspectorCat and ResearcherCat `SPEC.md`/`PLAN.md` files plus ReviewerCat `PLAN.md`; these files were required by `docs:gate` but previously excluded by `.gitignore`. Verification: the initial AgentPaw GitHub CI exposed the five missing files; local `npm.cmd run docs:gate` passed 141 checks before republishing.
 
 - 2026-08-02: Rebranded the public repository, npm metadata, and desktop product presentation from XiaoBa-CLI to AgentPaw. Existing `XiaoBa`, `xiaoba`, and `XIAOBA_*` identifiers remain compatibility contracts. Added bilingual GitHub homepages and a new project hero asset. Verification: `npm.cmd run build` passed and `npm.cmd run docs:gate` passed 141 checks.
