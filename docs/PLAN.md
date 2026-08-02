@@ -288,6 +288,8 @@ Not complete:
 
 ## Verification Log
 
+- 2026-08-02: Made per-file test diagnostics deterministic by capturing bounded child stdout/stderr and flushing it after each file exits. This prevents GitHub Actions stream interleaving from hiding the TAP assertion behind only an exit-code summary; each stream is capped at 2 MiB to preserve runner memory and log budgets.
+
 - 2026-08-02: Updated GitHub workflows from Node 20 to Node 24 after two clean-run CI attempts exposed nondeterministic Node 20 test-runner IPC failures (`Unable to deserialize cloned data due to invalid or unsupported version`) across otherwise passing test files. The same focused files passed locally under Node 20 outside the failing isolation path; Node 24 is the maintained workflow baseline used for the final full-suite rerun.
 
 - 2026-08-02: Fixed clean-clone documentation verification by versioning the InspectorCat and ResearcherCat `SPEC.md`/`PLAN.md` files plus ReviewerCat `PLAN.md`; these files were required by `docs:gate` but previously excluded by `.gitignore`. Verification: the initial AgentPaw GitHub CI exposed the five missing files; local `npm.cmd run docs:gate` passed 141 checks before republishing.

@@ -8,6 +8,7 @@ import path from 'node:path';
 const require = createRequire(import.meta.url);
 const testRoot = path.resolve('tests');
 const DEFAULT_TIMEOUT_MS = 120000;
+const MAX_CAPTURED_OUTPUT_CHARS = 2 * 1024 * 1024;
 
 const LANE_PATTERNS = {
   dashboard: [
@@ -179,8 +180,25 @@ async function runTestFile(file, nodeTestArgs, timeoutMs) {
   console.log(`▶ test:file ${relative}`);
 
   const child = spawn(process.execPath, [tsxCli, '--test', ...nodeTestArgs, file], {
-    stdio: 'inherit',
+    stdio: ['ignore', 'pipe', 'pipe'],
     env: defaultEnv(),
+  });
+
+  let stdout = '';
+  let stderr = '';
+  let stdoutTruncated = false;
+  let stderrTruncated = false;
+  child.stdout.setEncoding('utf8');
+  child.stderr.setEncoding('utf8');
+  child.stdout.on('data', chunk => {
+    const captured = appendBounded(stdout, chunk);
+    stdout = captured.value;
+    stdoutTruncated ||= captured.truncated;
+  });
+  child.stderr.on('data', chunk => {
+    const captured = appendBounded(stderr, chunk);
+    stderr = captured.value;
+    stderrTruncated ||= captured.truncated;
   });
 
   let timedOut = false;
@@ -199,6 +217,8 @@ async function runTestFile(file, nodeTestArgs, timeoutMs) {
     child.on('exit', (code, signal) => resolve({ code, signal, error: null }));
   });
   clearTimeout(timer);
+
+  flushCapturedOutput(stdout, stderr, stdoutTruncated, stderrTruncated);
 
   const durationMs = Date.now() - startedAt;
   if (result.error) {
@@ -220,6 +240,28 @@ async function runTestFile(file, nodeTestArgs, timeoutMs) {
 
   console.log(`✔ test:file ${relative} duration_ms=${durationMs}`);
   return { ok: true, file, durationMs };
+}
+
+function appendBounded(current, chunk) {
+  const next = current + String(chunk);
+  if (next.length <= MAX_CAPTURED_OUTPUT_CHARS) {
+    return { value: next, truncated: false };
+  }
+  return {
+    value: next.slice(0, MAX_CAPTURED_OUTPUT_CHARS),
+    truncated: true,
+  };
+}
+
+function flushCapturedOutput(stdout, stderr, stdoutTruncated, stderrTruncated) {
+  if (stdout) process.stdout.write(stdout);
+  if (stdoutTruncated) {
+    process.stdout.write(`\n[test-runner] stdout truncated at ${MAX_CAPTURED_OUTPUT_CHARS} characters\n`);
+  }
+  if (stderr) process.stderr.write(stderr);
+  if (stderrTruncated) {
+    process.stderr.write(`\n[test-runner] stderr truncated at ${MAX_CAPTURED_OUTPUT_CHARS} characters\n`);
+  }
 }
 
 async function runTogether(files, nodeTestArgs) {
