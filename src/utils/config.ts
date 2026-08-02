@@ -81,6 +81,8 @@ export class ConfigManager {
       apiKey: process.env.XIAOBA_LLM_API_KEY,
       model,
       temperature: 0.7,
+      thinkingMode: process.env.XIAOBA_LLM_THINKING_MODE === 'disabled' ? 'disabled'
+        : process.env.XIAOBA_LLM_THINKING_MODE === 'enabled' ? 'enabled' : undefined,
       provider,
       feishu: {
         appId: process.env.FEISHU_APP_ID,

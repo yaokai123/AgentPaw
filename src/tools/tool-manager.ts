@@ -21,10 +21,12 @@ import {
   artifactManifestForTool,
   classifyToolOutput as classifyStructuredToolOutput,
   deliveryEvidenceForTool,
+  deliveryReceiptForTool,
   isStructuredToolOutput,
   toolOutputContent,
 } from '../utils/tool-result-evidence';
 import { authorizeToolExecution } from './authorization/tool-authorization';
+import * as path from 'path';
 
 /**
  * 工具名别名映射（Claude Code 工具名 → XiaoBa 内部注册名）
@@ -142,7 +144,10 @@ export class ToolManager implements ToolExecutor {
    * 获取所有工具定义（直接返回全部，不再过滤）
    */
   getToolDefinitions(): ToolDefinition[] {
-    return Array.from(this.tools.values()).map(tool => tool.definition);
+    const allowed = this.allowedToolNames();
+    return Array.from(this.tools.values())
+      .filter(tool => !allowed || allowed.has(tool.definition.name))
+      .map(tool => tool.definition);
   }
 
   /**
@@ -155,6 +160,19 @@ export class ToolManager implements ToolExecutor {
   ): Promise<ToolResult> {
     const toolName = resolveToolName(toolCall.function.name);
     const tool = this.tools.get(toolName);
+    const allowed = this.allowedToolNames(contextOverrides);
+    if (allowed && !allowed.has(toolName)) {
+      return {
+        tool_call_id: toolCall.id,
+        role: 'tool',
+        name: toolName,
+        content: `Execution blocked: tool "${toolName}" is not enabled for this surface task.`,
+        status: 'blocked',
+        ok: false,
+        errorCode: 'SURFACE_TOOL_NOT_ALLOWED',
+        retryable: false,
+      };
+    }
 
     if (!tool) {
       return {
@@ -193,6 +211,20 @@ export class ToolManager implements ToolExecutor {
         };
       }
 
+      const taskBudgetGuard = validateBoundedSurfaceToolCall(toolName, args, context, conversationHistory || []);
+      if (taskBudgetGuard) {
+        return {
+          tool_call_id: toolCall.id,
+          role: 'tool',
+          name: toolCall.function.name,
+          content: `Execution blocked: ${taskBudgetGuard.message}`,
+          status: 'blocked',
+          ok: false,
+          errorCode: taskBudgetGuard.errorCode,
+          retryable: false,
+        };
+      }
+
       const authorization = authorizeToolExecution({
         toolName,
         requestedName: toolCall.function.name,
@@ -209,7 +241,7 @@ export class ToolManager implements ToolExecutor {
           ok: false,
           errorCode: authorization.errorCode,
           retryable: false,
-          auditEvidence: authorization.auditEvidence,
+          auditEvidence: { ...authorization.auditEvidence, ...(context.runId ? { runId: context.runId } : {}) },
         };
       }
 
@@ -246,8 +278,10 @@ export class ToolManager implements ToolExecutor {
           ?? artifactManifestForTool(toolName, args, context, classification.ok),
         deliveryEvidence: structuredOutput?.deliveryEvidence
           ?? deliveryEvidenceForTool(toolName, args, context, classification.ok),
+        deliveryReceipt: structuredOutput?.deliveryReceipt
+          ?? deliveryReceiptForTool(toolName, args, context, classification.ok, classification.errorCode),
         sandboxEvidence: structuredOutput?.sandboxEvidence,
-        auditEvidence: authorization.auditEvidence,
+        auditEvidence: { ...authorization.auditEvidence, ...(context.runId ? { runId: context.runId } : {}) },
         newMessages: structuredOutput?.newMessages,
         controlSignal: tool.definition.controlMode,
       };
@@ -267,6 +301,12 @@ export class ToolManager implements ToolExecutor {
     }
   }
 
+  private allowedToolNames(contextOverrides?: Partial<ToolExecutionContext>): Set<string> | undefined {
+    const raw = contextOverrides?.allowedToolNames ?? this.contextDefaults.allowedToolNames;
+    if (!Array.isArray(raw)) return undefined;
+    return new Set(raw.filter(name => typeof name === 'string' && name.trim()).map(name => name.trim()));
+  }
+
   getToolCount(): number {
     return this.tools.size;
   }
@@ -278,4 +318,42 @@ export class ToolManager implements ToolExecutor {
   getAllTools(): Tool[] {
     return Array.from(this.tools.values());
   }
+}
+
+function validateBoundedSurfaceToolCall(
+  toolName: string,
+  args: unknown,
+  context: ToolExecutionContext,
+  conversationHistory: any[],
+): { message: string; errorCode: string } | undefined {
+  if (!context.boundedTask || !['glob', 'grep'].includes(toolName) || !args || typeof args !== 'object') {
+    return undefined;
+  }
+
+  const values = args as Record<string, unknown>;
+  const pattern = String(values.pattern || '').trim();
+  if (toolName === 'glob' && ['**/*', '**/**', '*'].includes(pattern)) {
+    return { message: 'Room tasks cannot use an unbounded glob pattern. Read the explicitly named files first, or use one targeted path/pattern such as "dashboard/*.md".', errorCode: 'ROOM_GLOB_TOO_BROAD' };
+  }
+
+  if (toolName === 'grep') {
+    const searchPath = String(values.path || '').trim();
+    const resolved = path.resolve(context.workingDirectory, searchPath || '.');
+    if (resolved === path.resolve(context.workingDirectory)) {
+      return { message: 'Room tasks cannot grep the repository root. Search one named file or a targeted subdirectory so the Dashboard event loop remains responsive.', errorCode: 'ROOM_GREP_TOO_BROAD' };
+    }
+  }
+
+  if (roomRequestNamesAFile(conversationHistory)) {
+    return { message: `This Room request already names a file. Use read_file on that path instead of ${toolName} so the bounded task can reserve a turn for its final answer.`, errorCode: toolName === 'grep' ? 'ROOM_GREP_TOO_BROAD' : 'ROOM_GLOB_TOO_BROAD' };
+  }
+
+  return undefined;
+}
+
+function roomRequestNamesAFile(conversationHistory: any[]): boolean {
+  return conversationHistory.some(message => {
+    if (message?.role !== 'user' || typeof message?.content !== 'string') return false;
+    return /(?:^|[\s`"'])(?:[A-Za-z0-9_.-]+\/)+[A-Za-z0-9_.-]+\.[A-Za-z0-9_-]+(?:$|[\s`"',.:;!?])/m.test(message.content);
+  });
 }

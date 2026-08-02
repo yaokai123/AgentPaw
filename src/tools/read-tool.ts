@@ -32,6 +32,7 @@ export class ReadTool implements Tool {
       },
       required: ['file_path'],
     },
+    workflow: { eligible: true, sideEffect: 'workspace_read', idempotency: 'idempotent', defaultTimeoutMs: 15_000, retryLimit: 1 },
   };
 
   async execute(args: any, context: ToolExecutionContext): Promise<import('../types/tool').ToolStructuredOutput> {

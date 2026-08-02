@@ -95,15 +95,8 @@
       return token ? { ...headers, 'X-XiaoBa-Token': token } : headers;
     }
 
-    authUrl(url) {
-      const token = this.tokenProvider ? String(this.tokenProvider() || '').trim() : '';
-      if (!token) return url;
-      const sep = url.includes('?') ? '&' : '?';
-      return url + sep + 'token=' + encodeURIComponent(token);
-    }
-
     async getPets() {
-      const response = await fetch(this.authUrl(this.api + '/api/pet/pets'), {
+      const response = await fetch(this.api + '/api/pet/pets', {
         headers: this.authHeaders(),
       });
       if (!response.ok) throw new Error('无法加载 pet');
@@ -111,7 +104,7 @@
     }
 
     async wake(petId) {
-      const response = await fetch(this.authUrl(this.api + '/api/pet/wake'), {
+      const response = await fetch(this.api + '/api/pet/wake', {
         method: 'POST',
         headers: this.authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ petId }),
@@ -121,7 +114,7 @@
     }
 
     async sendMessage(petId, text, onEvent, options = {}) {
-      const response = await fetch(this.authUrl(this.api + '/api/pet/message'), {
+      const response = await fetch(this.api + '/api/pet/message', {
         method: 'POST',
         headers: this.authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ petId, text, source: options.source || 'unknown' }),
@@ -138,16 +131,25 @@
     }
 
     connect(petId, onEvent, options = {}) {
-      if (!petId || !window.EventSource) return null;
+      if (!petId) return null;
       const replay = options.replay ? '&replay=1' : '';
-      const source = new EventSource(this.authUrl(this.api + '/api/pet/events?petId=' + encodeURIComponent(petId) + replay));
-      source.onmessage = event => onEvent(JSON.parse(event.data));
-      source.onerror = () => {
-        source.close();
-        if (options.reconnect !== false) {
-          setTimeout(() => this.connect(petId, onEvent, options), options.retryMs || 1200);
+      let closed = false;
+      let controller = null;
+      const source = { close() { closed = true; controller?.abort(); } };
+      const open = async () => {
+        controller = new AbortController();
+        try {
+          const response = await fetch(this.api + '/api/pet/events?petId=' + encodeURIComponent(petId) + replay, {
+            headers: this.authHeaders(),
+            signal: controller.signal,
+          });
+          if (!response.ok || !response.body) throw new Error('Pet event stream failed');
+          await readEventStream(response.body, onEvent);
+        } catch {
+          if (!closed && options.reconnect !== false) setTimeout(open, options.retryMs || 1200);
         }
       };
+      void open();
       return source;
     }
   }

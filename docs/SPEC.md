@@ -1,10 +1,10 @@
-# XiaoBa-CLI SPEC
+# AgentPaw SPEC
 
 Status: Active
-Last updated: 2026-06-18
+Last updated: 2026-08-02
 Scope: repository-wide architecture, agent harness boundaries, runtime state model, evidence contracts, and evaluation gates.
 
-This document is the repository-level architecture source of truth for XiaoBa-CLI. Topic documents may explain a role, benchmark, workflow, or historical decision, but they do not replace this file's module boundaries and cross-module contracts.
+This document is the repository-level architecture source of truth for AgentPaw (formerly XiaoBa-CLI). The public brand and package name are AgentPaw; existing `XiaoBa`, `xiaoba`, and `XIAOBA_*` runtime identifiers remain compatibility contracts until a versioned migration is approved. Topic documents may explain a role, benchmark, workflow, or historical decision, but they do not replace this file's module boundaries and cross-module contracts.
 
 ## Module Spec Index
 
@@ -16,6 +16,7 @@ XiaoBa-CLI keeps one project-level spec, five top-level module specs, and additi
 | Harness Runtime | [`harness/SPEC.md`](harness/SPEC.md) | [`harness/PLAN.md`](harness/PLAN.md) | `src/core`, providers, tools, runner, session lifecycle |
 | Roles and Skills | [`roles/SPEC.md`](roles/SPEC.md) | [`roles/PLAN.md`](roles/PLAN.md) | `roles`, `src/roles`, `skills`, `src/skills`, policy injection |
 | State and Evidence | [`state-evidence/SPEC.md`](state-evidence/SPEC.md) | [`state-evidence/PLAN.md`](state-evidence/PLAN.md) | `data`, `logs`, `memory`, `output`, evidence schemas |
+| Tool Quality Control | [`tool-governance/SPEC.md`](tool-governance/SPEC.md) | [`tool-governance/PLAN.md`](tool-governance/PLAN.md) | tool-call inspection, findings, issue routing, verification, and operator quality views |
 | Evaluation Gates | [`benchmarks/SPEC.md`](benchmarks/SPEC.md) | [`benchmarks/PLAN.md`](benchmarks/PLAN.md) | `benchmarks`, tests, replay, verifiers, scorecards, release gates |
 
 Durable subsystem specs:
@@ -135,6 +136,7 @@ flowchart LR
     end
 
     subgraph Runtime["Harness runtime"]
+        Run["ExecutionRun / checkpoint"]
         Session["AgentSession"]
         Runner["ConversationRunner"]
         Transcript["provider transcript"]
@@ -149,6 +151,7 @@ flowchart LR
 
     subgraph Facts["Structured facts"]
         ToolResult["ToolResult status/error_code"]
+        ToolQuality["tool quality finding"]
         Delivery["delivery evidence"]
         RuntimeEvent["runtime event"]
         Artifact["artifact manifest"]
@@ -179,8 +182,10 @@ flowchart LR
         Release["release/CI gates"]
     end
 
-    Surfaces --> Session
+    Surfaces --> Run
+    Run --> Session
     Surfaces --> Tenant
+    Tenant --> Run
     Tenant --> Session
     Tenant --> Durable
     Tenant --> Database
@@ -191,6 +196,8 @@ flowchart LR
     RBAC --> Permissions
     Permissions --> ToolBoundary
     Session --> Runner
+    Run --> Durable
+    Run --> Trace
     Session --> Durable
     Session --> Trace
     Runner --> RawEvidence
@@ -202,12 +209,16 @@ flowchart LR
     Runner --> ToolBoundary
     ToolBoundary --> ToolSandbox
     ToolBoundary --> ToolResult
+    ToolResult --> ToolQuality
+    ToolQuality --> Ledger
+    ToolQuality --> RuntimeEvent
     ToolBoundary --> Artifact
     ToolBoundary --> Audit
     Providers --> Cost
     Runner --> Cost
     Runner --> Delivery
     Runner --> RuntimeEvent
+    Run --> RuntimeEvent
     ToolResult --> Jsonl
     Delivery --> Jsonl
     RuntimeEvent --> Jsonl
@@ -303,7 +314,8 @@ Rules:
 - Durable session is not the same thing as provider transcript.
 - Working trace is factual evidence; it does not always belong in the next provider request.
 - Raw tool output can live in evidence storage; provider transcript can carry a compact reference to the raw file, ledger, and task canvas.
-- Context compression should migrate state, not merely trim text.
+- Context compression should migrate state, not merely trim text. Pressure is evaluated after task-aware tool-schema selection against a Provider/model capability profile. Million-token models use separate content-optimization and capacity-safety gates instead of inheriting the legacy 120K budget; oversized tool payloads remain bounded independently of total utilization, and hard pressure performs protocol-safe budget protection. Deterministic Structured Task Capsule is eligible for an explicit canary only in the three-run-validated `deepseek-v4-nonthinking` profile; all other profiles and generative whole-history summarization remain fail-closed.
+- A continuation is valid only when its next-action state and the provider-visible tool schema required to execute that action both survive context preparation. Structured execution state and external evidence remain authoritative over summaries.
 - Session logs are replay/eval input assets; `episode_id`, `case_id`, and `scorecard` are downstream evaluation products.
 
 ## Memory Contract

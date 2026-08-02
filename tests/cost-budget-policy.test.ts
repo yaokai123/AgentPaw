@@ -13,7 +13,8 @@ import { CostEventStore } from '../src/utils/cost-event-store';
 const previousEnv = { ...process.env };
 
 describe('Cost budget policy', () => {
-  afterEach(() => {
+  afterEach(async () => {
+    await CostEventStore.close();
     process.env = { ...previousEnv };
     CostEventStore.setMysqlModuleForTest(null);
   });

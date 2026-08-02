@@ -370,6 +370,24 @@
     .page { display: none; }
     .page.active { display: block; }
 
+    /* Shared interaction affordances: keyboard focus must remain visible across every operator view. */
+    :where(button, a, input, select, textarea, [tabindex]):focus-visible {
+      outline: 3px solid rgba(59, 130, 246, 0.68);
+      outline-offset: 3px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
     .card,
     .overview-card,
     .svc-card,
@@ -676,9 +694,32 @@
 
     .governance-layout {
       display: grid;
-      grid-template-columns: minmax(220px, 0.72fr) minmax(0, 1.28fr);
+      grid-template-columns: minmax(260px, 0.68fr) minmax(0, 1.32fr);
       gap: 16px;
       align-items: start;
+    }
+
+    .governance-command {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .governance-command-copy {
+      min-width: 0;
+    }
+
+    .governance-command-copy .section-title {
+      margin-bottom: 5px;
+    }
+
+    .governance-command-copy p {
+      margin: 0;
+      color: var(--text3);
+      font-size: 12px;
+      line-height: 1.45;
     }
 
     .governance-panel {
@@ -720,6 +761,14 @@
     .tenant-list {
       display: grid;
       gap: 8px;
+      max-height: 520px;
+      overflow: auto;
+      padding-right: 2px;
+    }
+
+    .governance-tenant-rail {
+      position: sticky;
+      top: 16px;
     }
 
     .tenant-item {
@@ -754,6 +803,61 @@
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 12px;
+    }
+
+    .policy-primary-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 0.75fr) minmax(150px, 0.25fr);
+      gap: 12px;
+      align-items: end;
+    }
+
+    .policy-advanced {
+      border-top: 1px solid var(--border-light);
+      padding-top: 12px;
+    }
+
+    .policy-advanced summary {
+      color: var(--text2);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 750;
+      user-select: none;
+    }
+
+    .policy-advanced-content {
+      display: grid;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .audit-filter-shell {
+      display: grid;
+      gap: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-xs);
+      background: rgba(248,250,252,0.72);
+    }
+
+    .audit-filter-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .audit-filter-grid .config-input,
+    .audit-filter-grid .config-select {
+      min-width: 0;
+    }
+
+    .audit-footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
     }
 
     .policy-textarea {
@@ -1154,12 +1258,76 @@
       padding: 12px;
     }
 
+    .tool-quality-filters {
+      display: grid;
+      grid-template-columns: minmax(120px, 1fr) repeat(4, minmax(110px, 0.62fr)) auto;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .tool-quality-list {
+      display: grid;
+      gap: 10px;
+      max-height: 420px;
+      overflow: auto;
+      padding-right: 2px;
+    }
+
+    .tool-quality-scorecards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .p3-gate-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .tool-quality-item {
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-xs);
+      background: rgba(255,255,255,0.86);
+      box-shadow: 0 10px 28px rgba(38, 44, 58, 0.05);
+      padding: 12px;
+    }
+
+    .tool-quality-head,
+    .tool-quality-tags,
+    .tool-quality-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .tool-quality-head { justify-content: space-between; }
+
+    .tool-quality-ref {
+      margin-top: 7px;
+      color: var(--text3);
+      font: 11px/1.45 var(--mono);
+      overflow-wrap: anywhere;
+    }
+
     .issue-actions {
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
       margin-top: 12px;
     }
+
+    .p3-observation-grid {
+      display: grid;
+      grid-template-columns: minmax(155px, 0.6fr) minmax(0, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .p3-observation-grid .wide { grid-column: 1 / -1; }
 
     .issue-json-editor {
       min-height: 280px;
@@ -4892,11 +5060,41 @@
     }
 
     #page-roles .roles-grid {
-      grid-auto-rows: 400px;
+      grid-auto-rows: minmax(468px, auto);
     }
 
     #page-roles .role-card {
       min-height: 0;
+    }
+
+    #page-roles .role-card .skill-actions {
+      min-height: 52px;
+      padding-top: 14px;
+      align-items: center;
+    }
+
+    #page-roles .role-card-action {
+      width: 100%;
+      min-height: 38px;
+      justify-content: center;
+      border-radius: 10px;
+    }
+
+    #page-roles .role-card-action.is-current,
+    #page-roles .role-card-action.is-current:disabled {
+      opacity: 1;
+      color: var(--green);
+      background: var(--green-light);
+      border-color: rgba(38, 130, 75, 0.2);
+      box-shadow: none;
+    }
+
+    .role-card-action .role-action-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: currentColor;
+      box-shadow: 0 0 0 3px rgba(38, 130, 75, 0.1);
     }
 
     .role-card.active {
@@ -5337,7 +5535,9 @@
       }
 
       .governance-layout,
+      .policy-primary-grid,
       .policy-grid,
+      .audit-filter-grid,
       .factory-command,
       .factory-scorecard-field,
       .factory-workbench,
@@ -5347,6 +5547,10 @@
       .issue-shell,
       .issue-workstations,
       .issue-editor-grid,
+      .tool-quality-filters,
+      .tool-quality-scorecards,
+      .p3-gate-grid,
+      .p3-observation-grid,
       .cost-cockpit,
       .cost-filter-grid,
       .cost-signal-grid,
@@ -5359,6 +5563,893 @@
       .governance-toolbar {
         align-items: stretch;
       }
+
+      .governance-command {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .governance-tenant-rail {
+        position: static;
+      }
+    }
+
+    /* Unified workbench system: visual hierarchy only, no behavior changes. */
+    :root {
+      --bg: #f5f7fb;
+      --surface: #ffffff;
+      --surface-strong: #ffffff;
+      --surface-muted: #f8fafc;
+      --border: #e5eaf2;
+      --border-light: #edf1f6;
+      --border-strong: #c9d5e8;
+      --text: #172033;
+      --text2: #52627a;
+      --text3: #8190a6;
+      --accent: #2768d7;
+      --accent-2: #5a91ed;
+      --accent-light: #edf4ff;
+      --accent-gradient: linear-gradient(135deg, #2768d7, #4e8eed);
+      --shadow-sm: 0 1px 2px rgba(20, 32, 51, 0.03), 0 8px 24px rgba(20, 32, 51, 0.045);
+      --shadow-md: 0 14px 34px rgba(20, 32, 51, 0.10);
+      --radius: 16px;
+      --radius-sm: 12px;
+      --radius-xs: 9px;
+    }
+
+    html {
+      background: #f5f7fb;
+    }
+
+    body::before,
+    body::after {
+      display: none;
+    }
+
+    .sidebar {
+      width: 232px;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      min-height: 100vh;
+      padding: 18px 12px;
+      border: 0;
+      border-radius: 0;
+      background: linear-gradient(180deg, #172033 0%, #111827 100%);
+      box-shadow: none;
+    }
+
+    .sidebar-brand {
+      padding: 10px 10px 20px;
+      margin-bottom: 12px;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+    }
+
+    .sidebar-nav {
+      gap: 3px;
+    }
+
+    .nav-item {
+      min-height: 40px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .nav-item:hover {
+      transform: none;
+      background: rgba(255,255,255,0.08);
+    }
+
+    .nav-item.active {
+      background: rgba(97, 150, 244, 0.22);
+      box-shadow: inset 0 0 0 1px rgba(155, 190, 255, 0.18);
+    }
+
+    .nav-item.active::before {
+      left: 0;
+      top: 10px;
+      bottom: 10px;
+      width: 3px;
+      background: #8bb4ff;
+    }
+
+    .sidebar-footer {
+      padding: 12px 10px 2px;
+    }
+
+    .main-wrapper {
+      margin-left: 232px;
+      padding: 0;
+      background: #f5f7fb;
+    }
+
+    .topbar {
+      min-height: 64px;
+      margin: 0;
+      padding: 14px 30px;
+      border: 0;
+      border-bottom: 1px solid var(--border);
+      border-radius: 0;
+      background: rgba(255,255,255,0.94);
+      box-shadow: none;
+      backdrop-filter: blur(12px);
+    }
+
+    .topbar-title {
+      font-size: 17px;
+      font-weight: 760;
+    }
+
+    .page-content {
+      width: min(1440px, calc(100% - 48px));
+      margin: 0 auto;
+      padding: 28px 0 48px;
+    }
+
+    .page.active {
+      animation: workbench-enter 180ms ease-out;
+    }
+
+    @keyframes workbench-enter {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card,
+    .overview-card,
+    .svc-card,
+    .config-group,
+    .skill-card,
+    .governance-panel,
+    .factory-card,
+    .issue-card,
+    .audit-row,
+    .modal {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      box-shadow: var(--shadow-sm);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+
+    .card,
+    .governance-panel {
+      padding: 18px;
+    }
+
+    .overview-grid,
+    .stats-grid,
+    .cost-signal-grid {
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .overview-card,
+    .cost-signal-card {
+      min-height: 128px;
+      padding: 18px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+    }
+
+    .overview-card::before {
+      width: 72px;
+      height: 72px;
+      top: -28px;
+      right: -28px;
+    }
+
+    .overview-card:hover,
+    .svc-card:hover,
+    .card:hover {
+      transform: translateY(-1px);
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-md);
+    }
+
+    .section-title,
+    .governance-panel-title,
+    .card-title {
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 760;
+      letter-spacing: -0.01em;
+      text-transform: none;
+    }
+
+    .governance-panel-title,
+    .card-title {
+      color: var(--text2);
+      font-size: 12px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .governance-toolbar,
+    .governance-command,
+    .roles-toolbar,
+    .factory-command,
+    .issue-command {
+      margin-bottom: 12px;
+    }
+
+    .governance-command {
+      padding: 20px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: linear-gradient(135deg, #ffffff 0%, #f7faff 100%);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .governance-command-copy p {
+      max-width: 640px;
+    }
+
+    .btn {
+      min-height: 34px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: none;
+      font-size: 12px;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: none;
+      box-shadow: none;
+      background: #f8fafc;
+    }
+
+    .btn-primary {
+      box-shadow: 0 5px 12px rgba(39, 104, 215, 0.20);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      box-shadow: 0 7px 16px rgba(39, 104, 215, 0.25);
+      background: var(--accent-gradient);
+    }
+
+    .config-input,
+    .config-select,
+    .policy-textarea,
+    .issue-json-editor {
+      min-height: 36px;
+      border-color: var(--border);
+      border-radius: 8px;
+      background: #fbfcfe;
+      box-shadow: none;
+    }
+
+    .config-input:focus,
+    .config-select:focus,
+    .policy-textarea:focus,
+    .issue-json-editor:focus {
+      outline: none;
+      border-color: #8fb5f3;
+      box-shadow: 0 0 0 3px rgba(39, 104, 215, 0.10);
+      background: #fff;
+    }
+
+    .tenant-item,
+    .factory-card,
+    .audit-row,
+    .issue-card {
+      border-radius: 8px;
+      box-shadow: none;
+      background: #fff;
+    }
+
+    .tenant-item {
+      padding: 10px 11px;
+    }
+
+    .audit-row {
+      padding: 12px 14px;
+      gap: 14px;
+    }
+
+    .factory-list,
+    .tenant-list,
+    .issue-list,
+    .issue-activity {
+      scrollbar-color: #cbd5e1 transparent;
+    }
+
+    .tag,
+    .badge,
+    .status-dot,
+    .topbar-badge {
+      border-radius: 999px;
+      box-shadow: none;
+    }
+
+    .cost-filter-panel,
+    .audit-filter-shell {
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: #f8fafc;
+    }
+
+    .cost-lane-grid,
+    .cost-policy-grid,
+    .factory-workbench,
+    .issue-shell,
+    .governance-layout {
+      gap: 12px;
+    }
+
+    @media (max-width: 980px) {
+      .sidebar {
+        width: 72px;
+        padding: 14px 8px;
+      }
+
+      .sidebar-brand-text,
+      .sidebar-brand-ver,
+      .nav-item span:not(.nav-icon),
+      .sidebar-footer-info,
+      .sidebar-watermark {
+        display: none;
+      }
+
+      .sidebar-brand {
+        justify-content: center;
+        padding: 4px 0 18px;
+      }
+
+      .nav-item {
+        justify-content: center;
+        padding: 8px;
+      }
+
+      .main-wrapper {
+        margin-left: 72px;
+      }
+
+      .page-content {
+        width: min(100% - 28px, 960px);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .sidebar {
+        position: static;
+        width: 100%;
+        min-height: auto;
+        display: block;
+      }
+
+      .sidebar-nav {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      .sidebar-footer {
+        display: none;
+      }
+
+      .main-wrapper {
+        margin-left: 0;
+      }
+
+      .topbar {
+        position: static;
+        padding: 12px 14px;
+      }
+
+      .page-content {
+        width: min(100% - 20px, 640px);
+        padding-top: 16px;
+      }
+
+      .governance-command {
+        padding: 16px;
+      }
+    }
+
+    /* Sidebar navigation: one compact menu rhythm across all workbench pages. */
+    .sidebar-nav {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-auto-rows: 42px;
+      align-content: start;
+      gap: 4px;
+      padding: 2px 0;
+    }
+
+    .nav-item {
+      min-height: 0;
+      height: 42px;
+      padding: 0 10px;
+      gap: 10px;
+      border: 0;
+      border-radius: 8px;
+      color: rgba(226, 232, 240, 0.72);
+      font-size: 13px;
+      font-weight: 650;
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    .nav-item > span:last-child {
+      display: block;
+      min-width: 0;
+      line-height: 1;
+    }
+
+    .nav-icon {
+      width: 28px;
+      height: 28px;
+      display: inline-grid;
+      place-items: center;
+      flex: 0 0 28px;
+      color: #8fb5f3;
+      font-family: Inter, "Segoe UI Symbol", sans-serif;
+      font-size: 14px;
+      font-weight: 750;
+      line-height: 1;
+      opacity: 1;
+    }
+
+    .nav-item:hover {
+      color: #f8fafc;
+      background: rgba(255,255,255,0.07);
+    }
+
+    .nav-item.active {
+      color: #ffffff;
+      border: 0;
+      outline: 0;
+      background: rgba(83, 135, 226, 0.26);
+      box-shadow: inset 0 0 0 1px rgba(151, 190, 255, 0.16);
+    }
+
+    .nav-item.active::before {
+      display: none;
+    }
+
+    .nav-item.active::after {
+      content: '';
+      position: absolute;
+      right: 8px;
+      width: 3px;
+      height: 16px;
+      border-radius: 99px;
+      background: #b9d2ff;
+    }
+
+    .nav-item.active .nav-icon {
+      color: #dbeafe;
+    }
+
+    @media (max-width: 980px) {
+      .sidebar-nav {
+        grid-auto-rows: 42px;
+      }
+
+      .nav-item {
+        height: 42px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .sidebar-nav {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-auto-rows: 40px;
+      }
+
+      .nav-item {
+        height: 40px;
+      }
+
+      .nav-item.active::after {
+        right: 6px;
+      }
+    }
+
+    /* Focused workspaces: Factory, Issues, Governance, and Cost share one reading order. */
+    #page-skill-factory.active,
+    #page-issues.active,
+    #page-governance.active,
+    #page-cost.active {
+      display: grid;
+      gap: 14px;
+    }
+
+    #page-skill-factory > .governance-toolbar,
+    #page-issues > .governance-toolbar,
+    #page-cost > .governance-toolbar {
+      min-height: 54px;
+      margin: 0;
+      padding: 0 2px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    #page-skill-factory > .governance-toolbar .section-title,
+    #page-issues > .governance-toolbar .section-title,
+    #page-cost > .governance-toolbar .section-title,
+    #page-governance > .governance-command .section-title {
+      font-size: 20px;
+      font-weight: 780;
+      letter-spacing: -0.025em;
+    }
+
+    #page-skill-factory .factory-command {
+      grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.75fr);
+      gap: 18px;
+      padding: 18px;
+      border-color: var(--border);
+      background: linear-gradient(135deg, #fff 0%, #f8fbff 100%);
+    }
+
+    #page-skill-factory .stats-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    #page-skill-factory .stat-card {
+      min-height: 86px;
+      padding: 14px;
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      background: rgba(255,255,255,0.84);
+      box-shadow: none;
+    }
+
+    #page-skill-factory .factory-command-side {
+      padding: 4px 0 4px 18px;
+      border-left: 1px solid var(--border);
+    }
+
+    #page-skill-factory .factory-workbench {
+      grid-template-columns: minmax(300px, 0.82fr) minmax(0, 1.18fr);
+      gap: 14px;
+      margin-top: 0;
+    }
+
+    #page-skill-factory .factory-right-stack {
+      gap: 14px;
+    }
+
+    #page-skill-factory .factory-bottom-grid {
+      gap: 14px;
+      margin-top: 0;
+    }
+
+    #page-skill-factory .factory-list {
+      max-height: 520px;
+      padding-right: 4px;
+    }
+
+    #page-issues .issue-create-command {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(310px, 0.7fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    #page-issues .issue-create-command .cost-signal-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 0;
+    }
+
+    #page-issues .issue-form-grid {
+      grid-template-columns: 1.15fr 0.7fr 0.7fr 1fr;
+      gap: 10px;
+    }
+
+    #page-issues .issue-form-grid .wide {
+      grid-column: span 2;
+    }
+
+    #page-issues .issue-run-command,
+    #page-issues .issue-dag-command {
+      padding: 16px 18px;
+    }
+
+    #page-issues .issue-run-command .governance-toolbar,
+    #page-issues .issue-dag-command .governance-toolbar {
+      padding-bottom: 10px;
+      margin-bottom: 10px !important;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    #page-issues #run-detail-output,
+    #page-issues #dag-result-output {
+      min-height: 92px;
+      padding: 12px;
+      background: #f8fafc;
+    }
+
+    #page-issues .issue-shell {
+      grid-template-columns: minmax(290px, 0.75fr) minmax(0, 1.25fr);
+      gap: 14px;
+    }
+
+    #page-issues .issue-right-stack,
+    #page-issues .issue-editor-grid {
+      gap: 14px;
+    }
+
+    #page-issues .issue-list,
+    #page-issues .issue-activity {
+      max-height: 560px;
+    }
+
+    #page-governance .governance-layout {
+      grid-template-columns: minmax(280px, 0.68fr) minmax(0, 1.32fr);
+      gap: 14px;
+    }
+
+    #page-governance .governance-panel {
+      padding: 18px;
+    }
+
+    #page-governance .audit-filter-shell {
+      margin-bottom: 14px;
+      padding: 14px;
+    }
+
+    #page-cost .cost-cockpit {
+      padding: 18px;
+      background: linear-gradient(135deg, #fff 0%, #f8fbff 100%);
+    }
+
+    #page-cost .cost-signal-grid {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    #page-cost .cost-signal-card {
+      min-height: 108px;
+      padding: 15px;
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      background: rgba(255,255,255,0.88);
+    }
+
+    #page-cost .cost-lane-grid {
+      grid-template-columns: minmax(0, 1.42fr) minmax(310px, 0.58fr);
+      gap: 14px;
+    }
+
+    #page-cost .cost-side-stack {
+      gap: 14px;
+    }
+
+    #page-cost .cost-policy-grid {
+      gap: 14px;
+    }
+
+    #page-cost .policy-textarea {
+      min-height: 180px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    @media (max-width: 1080px) {
+      #page-skill-factory .factory-command,
+      #page-issues .issue-create-command,
+      #page-issues .issue-shell,
+      #page-cost .cost-lane-grid {
+        grid-template-columns: 1fr;
+      }
+
+      #page-skill-factory .factory-command-side {
+        padding: 14px 0 0;
+        border-top: 1px solid var(--border);
+        border-left: 0;
+      }
+
+      #page-issues .issue-create-command .cost-signal-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      #page-cost .cost-signal-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      #page-skill-factory .stats-grid,
+      #page-issues .issue-create-command .cost-signal-grid,
+      #page-cost .cost-signal-grid,
+      #page-issues .issue-form-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      #page-issues .issue-form-grid .wide {
+        grid-column: span 2;
+      }
+
+      #page-skill-factory .factory-workbench,
+      #page-skill-factory .factory-bottom-grid,
+      #page-governance .governance-layout,
+      #page-cost .cost-policy-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Governance: author the policy first, then review its evidence in a separate work zone. */
+    #page-governance { grid-template-areas: "head" "policy" "audit"; }
+    #page-governance > .governance-command { grid-area: head; }
+    #page-governance > .governance-policy-workspace { grid-area: policy; }
+    #page-governance > .governance-audit-workspace { grid-area: audit; margin-top: 0 !important; }
+
+    #page-governance .governance-policy-workspace {
+      grid-template-columns: 264px minmax(0, 1fr);
+      gap: 0;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow-sm);
+    }
+
+    #page-governance .governance-policy-workspace > .governance-panel {
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      background: transparent;
+    }
+
+    #page-governance .governance-tenant-rail {
+      position: static;
+      min-height: 520px;
+      padding: 18px 14px;
+      border-right: 1px solid var(--border);
+      background: #f8fafc;
+    }
+
+    #page-governance .governance-policy-workspace > .governance-panel:last-child { padding: 22px 24px; }
+    #page-governance .policy-editor { gap: 16px; }
+    #page-governance .policy-primary-grid { padding-bottom: 16px; border-bottom: 1px solid var(--border-light); }
+
+    #page-governance .policy-grid > div,
+    #page-governance .policy-advanced-content > div {
+      padding: 12px;
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      background: #fbfcfe;
+    }
+
+    #page-governance .policy-textarea {
+      min-height: 118px;
+      margin-top: 7px;
+      background: #fff;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12px;
+    }
+
+    #page-governance .governance-audit-workspace { padding: 20px; }
+    #page-governance .governance-audit-workspace > .governance-toolbar { padding-bottom: 14px; border-bottom: 1px solid var(--border-light); }
+
+    #page-governance .audit-filter-shell {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+      padding: 14px;
+      background: #f8fafc;
+    }
+
+    #page-governance .audit-filter-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    #page-governance .audit-footer { min-width: 238px; padding-left: 14px; border-left: 1px solid var(--border-light); }
+
+    /* Cost: the event ledger is the primary surface; analytics and policies support it below. */
+    #page-cost .cost-overview-workspace { padding: 20px; }
+
+    #page-cost .cost-filter-panel {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 10px;
+    }
+
+    #page-cost .cost-lane-grid { grid-template-columns: 1fr; gap: 14px; }
+    #page-cost .cost-events-workspace { min-height: 420px; padding: 20px; }
+    #page-cost .cost-events-workspace > .governance-toolbar { padding-bottom: 14px; border-bottom: 1px solid var(--border-light); }
+
+    #page-cost .cost-insights-workspace {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    #page-cost .cost-insights-workspace > .governance-panel { min-height: 230px; padding: 18px; }
+    #page-cost .cost-editor-workspace { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    #page-cost .cost-editor-workspace > .governance-panel { padding: 20px; }
+
+    @media (max-width: 1080px) {
+      #page-governance .governance-policy-workspace,
+      #page-governance .audit-filter-shell,
+      #page-cost .cost-insights-workspace { grid-template-columns: 1fr; }
+
+      #page-governance .governance-tenant-rail { min-height: 0; border-right: 0; border-bottom: 1px solid var(--border); }
+      #page-governance .audit-footer { min-width: 0; padding: 12px 0 0; border-top: 1px solid var(--border-light); border-left: 0; }
+    }
+
+    @media (max-width: 640px) {
+      #page-governance .audit-filter-grid,
+      #page-cost .cost-editor-workspace { grid-template-columns: 1fr; }
+
+      #page-governance .governance-policy-workspace > .governance-panel:last-child,
+      #page-governance .governance-audit-workspace,
+      #page-cost .cost-overview-workspace,
+      #page-cost .cost-events-workspace,
+      #page-cost .cost-editor-workspace > .governance-panel { padding: 16px; }
+    }
+
+    /* Role micro-task animations */
+    .role-micro-task {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 52px;
+      margin: 12px 0 0;
+      padding: 10px 11px;
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      background: var(--surface-muted);
+    }
+
+    .role-micro-task-glyph {
+      position: relative;
+      display: grid;
+      width: 28px;
+      height: 28px;
+      flex: 0 0 28px;
+      place-items: center;
+      border: 1px solid rgba(76, 125, 211, 0.22);
+      border-radius: 8px;
+      color: #356cc4;
+      background: #fff;
+      font-size: 13px;
+      font-weight: 750;
+      overflow: hidden;
+    }
+
+    .role-micro-task-copy { min-width: 0; }
+    .role-micro-task-label { color: var(--text3); font-size: 11px; line-height: 1.2; }
+    .role-micro-task-title { margin-top: 3px; color: var(--text); font-size: 12px; font-weight: 680; line-height: 1.35; }
+
+    .role-micro-task-glyph.pulse { animation: role-task-pulse 1.8s ease-in-out infinite; }
+    .role-micro-task-glyph.scan::after { content: ''; position: absolute; left: 4px; right: 4px; height: 2px; background: currentColor; animation: role-task-scan 1.65s ease-in-out infinite; }
+    .role-micro-task-glyph.assemble { animation: role-task-assemble 1.5s steps(2,end) infinite; }
+    .role-micro-task-glyph.inspect::after { content: ''; position: absolute; width: 8px; height: 8px; border: 2px solid currentColor; border-radius: 50%; transform: translate(4px, 3px); animation: role-task-inspect 1.6s ease-in-out infinite; }
+    .role-micro-task-glyph.stack { animation: role-task-stack 1.7s ease-in-out infinite; }
+    .role-micro-task-glyph.orbit::after { content: ''; position: absolute; width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: role-task-orbit 1.9s linear infinite; }
+    .role-micro-task-glyph.path { animation: role-task-path 1.6s ease-in-out infinite; }
+    .role-micro-task-glyph.check { animation: role-task-check 1.55s ease-in-out infinite; }
+    .role-micro-task-glyph.shield { animation: role-task-shield 1.85s ease-in-out infinite; }
+
+    @keyframes role-task-pulse { 50% { box-shadow: 0 0 0 6px rgba(76,125,211,.10); transform: scale(1.04); } }
+    @keyframes role-task-scan { 0%,100% { transform: translateY(-8px); opacity: .2; } 50% { transform: translateY(8px); opacity: 1; } }
+    @keyframes role-task-assemble { 50% { transform: rotate(8deg) translateY(-2px); border-radius: 50%; } }
+    @keyframes role-task-inspect { 50% { transform: translate(-2px,-2px) scale(1.15); } }
+    @keyframes role-task-stack { 50% { transform: translateY(-3px); box-shadow: inset 0 -5px 0 rgba(76,125,211,.16); } }
+    @keyframes role-task-orbit { from { transform: rotate(0deg) translateX(9px) rotate(0deg); } to { transform: rotate(360deg) translateX(9px) rotate(-360deg); } }
+    @keyframes role-task-path { 50% { transform: translateX(3px) translateY(-2px); letter-spacing: 2px; } }
+    @keyframes role-task-check { 50% { transform: scale(1.14) rotate(-6deg); color: #1f8a57; } }
+    @keyframes role-task-shield { 50% { transform: translateY(-2px); box-shadow: 0 4px 10px rgba(76,125,211,.18); } }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+      }
+
+      .role-micro-task-glyph,
+      .role-micro-task-glyph::after { animation: none !important; }
     }
 
     /* Collapsible config groups */
@@ -5367,7 +6458,7 @@
     .config-group.collapsed .config-group-title::after { transform: rotate(-45deg); }
     .config-group-body { transition: max-height 0.3s ease, opacity 0.2s ease; overflow: hidden; }
     .config-group.collapsed .config-group-body { max-height: 0 !important; opacity: 0; }
-  
+
   </style>
 </head>
 <body>
@@ -5382,37 +6473,40 @@
     </div>
     <nav class="sidebar-nav">
       <a class="nav-item active" onclick="switchPage('services')" data-page="services">
-        <span class="nav-icon">&gt;</span> <span data-i18n="navRuntime">Runtime</span>
+        <span class="nav-icon">⌂</span> <span data-i18n="navRuntime">Runtime</span>
       </a>
       <a class="nav-item" onclick="switchPage('roles')" data-page="roles">
-        <span class="nav-icon">@</span> <span data-i18n="navRoles">Roles</span>
+        <span class="nav-icon">◎</span> <span data-i18n="navRoles">Roles</span>
       </a>
       <a class="nav-item" onclick="switchPage('skills')" data-page="skills">
-        <span class="nav-icon">#</span> <span data-i18n="navSkills">Skills</span>
+        <span class="nav-icon">✦</span> <span data-i18n="navSkills">Skills</span>
       </a>
       <a class="nav-item" onclick="switchPage('skill-factory')" data-page="skill-factory">
-        <span class="nav-icon">%</span> <span data-i18n="navSkillFactory">Factory</span>
+        <span class="nav-icon">▦</span> <span data-i18n="navSkillFactory">Factory</span>
       </a>
       <a class="nav-item" onclick="switchPage('issues')" data-page="issues">
-        <span class="nav-icon">=</span> <span data-i18n="navIssues">Issues</span>
+        <span class="nav-icon">☷</span> <span data-i18n="navIssues">Issues</span>
       </a>
       <a class="nav-item" onclick="switchPage('config')" data-page="config">
-        <span class="nav-icon">~</span> <span data-i18n="navConfig">Config</span>
+        <span class="nav-icon">⚙</span> <span data-i18n="navConfig">Config</span>
       </a>
       <a class="nav-item" onclick="switchPage('store')" data-page="store">
-        <span class="nav-icon">+</span> <span data-i18n="navStore">Store</span>
+        <span class="nav-icon">＋</span> <span data-i18n="navStore">Store</span>
       </a>
       <a class="nav-item" onclick="switchPage('governance')" data-page="governance">
-        <span class="nav-icon">!</span> <span data-i18n="navGovernance">Governance</span>
+        <span class="nav-icon">⌁</span> <span data-i18n="navGovernance">Governance</span>
       </a>
       <a class="nav-item" onclick="switchPage('cost')" data-page="cost">
-        <span class="nav-icon">$</span> <span data-i18n="navCost">Cost</span>
+        <span class="nav-icon">◌</span> <span data-i18n="navCost">Cost</span>
       </a>
       <a class="nav-item" onclick="switchPage('pet')" data-page="pet">
-        <span class="nav-icon">*</span> <span data-i18n="navCompanion">Chat</span>
+        <span class="nav-icon">◦</span> <span data-i18n="navCompanion">Chat</span>
       </a>
       <a class="nav-item" onclick="switchPage('room')" data-page="room">
-        <span class="nav-icon">[]</span> <span data-i18n="navRoom">Room</span>
+        <span class="nav-icon">▣</span> <span data-i18n="navRoom">Room</span>
+      </a>
+      <a class="nav-item" onclick="switchPage('command')" data-page="command">
+        <span class="nav-icon">CMD</span> <span>Task Command</span>
       </a>
     </nav>
     <div class="sidebar-footer">
@@ -5427,7 +6521,8 @@
   </aside>
 
   <!-- Main -->
-  <div class="main-wrapper">
+  <main class="main-wrapper" id="dashboard-main" tabindex="-1">
+    <div class="sr-only" id="dashboard-announcer" aria-live="polite" aria-atomic="true"></div>
     <div class="page-content">
 
       <!-- Page: Services -->
@@ -5489,6 +6584,32 @@
         </div>
       </div>
 
+      <!-- Page: Task Command Center -->
+      <div class="page" id="page-command">
+        <div class="section-title">Task Command Center <span class="badge">MVP</span></div>
+        <div class="config-group">
+          <div class="config-group-title">Create a recoverable Room mission</div>
+          <div class="config-group-body">
+            <div class="config-row" style="display:block">
+              <label class="config-label" for="command-goal">Mission</label>
+              <textarea class="config-input" id="command-goal" rows="5" placeholder="Describe the outcome, constraints, and expected evidence."></textarea>
+            </div>
+            <div class="config-actions">
+              <button class="btn btn-primary" id="command-create-btn" onclick="createCommandMission()">Create persisted mission</button>
+              <button class="btn" onclick="fetchCommandCenter()">Refresh</button>
+            </div>
+          </div>
+        </div>
+        <div class="config-group">
+          <div class="config-group-title">Room recovery state</div>
+          <div class="config-group-body" id="command-room-state"><div class="loading">Loading...</div></div>
+        </div>
+        <div class="config-group">
+          <div class="config-group-title">Recent mission runs</div>
+          <div class="config-group-body" id="command-runs"><div class="loading">Loading...</div></div>
+        </div>
+      </div>
+
       <!-- Page: Chat -->
       <div class="page" id="page-pet">
         <div class="section-title"><span data-i18n="pageChat">Chat</span> <span class="badge" id="pet-session-key">pet</span></div>
@@ -5496,8 +6617,8 @@
           <div class="pet-chat-panel">
             <div class="pet-messages" id="pet-messages"></div>
             <div class="pet-composer">
-              <textarea class="config-input pet-input" id="pet-input" placeholder="Type a message..."></textarea>
-              <button class="btn btn-primary" id="pet-send-btn" onclick="sendPetMessage()">Send</button>
+              <textarea class="config-input pet-input" id="pet-input" data-i18n-placeholder="chatPlaceholder" placeholder="Type a message..."></textarea>
+              <button class="btn btn-primary" id="pet-send-btn" onclick="sendPetMessage()" data-i18n="send">Send</button>
             </div>
           </div>
         </div>
@@ -5506,10 +6627,10 @@
       <!-- Page: Config -->
       <div class="page" id="page-config">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
-          <div class="section-title" style="margin-bottom:0">Config</div>
+          <div class="section-title" style="margin-bottom:0" data-i18n="configTitle">Config</div>
           <div class="config-actions">
-            <button class="btn btn-primary" id="save-config-btn" onclick="saveConfig()" style="display:none">Save</button>
-            <span class="config-saved" id="config-saved">Saved</span>
+            <button class="btn btn-primary" id="save-config-btn" onclick="saveConfig()" style="display:none" data-i18n="save">Save</button>
+            <span class="config-saved" id="config-saved" data-i18n="saved">Saved</span>
           </div>
         </div>
         <div class="config-group" id="dashboard-auth-card">
@@ -5529,7 +6650,7 @@
 
       <!-- Page: Skills -->
       <div class="page" id="page-skills">
-        <div class="section-title">Skills <span class="badge" id="skill-count">0</span></div>
+        <div class="section-title"><span data-i18n="skillsTitle">Skills</span> <span class="badge" id="skill-count">0</span></div>
         <div id="skills-grid"><div class="loading">Loading...</div></div>
       </div>
 
@@ -5600,7 +6721,7 @@
             <button class="btn btn-primary" onclick="createIssue()" data-i18n="issueCreate">Create issue</button>
           </div>
         </div>
-        <section class="governance-panel issue-command">
+        <section class="governance-panel issue-command issue-create-command">
           <div>
             <div class="governance-panel-title" data-i18n="issueCreate">Create issue</div>
             <div class="issue-form-grid">
@@ -5623,6 +6744,25 @@
             <div class="cost-signal-card"><strong id="issue-kpi-dms">0</strong><span data-i18n="issueDmPrompts">Agent DM prompts</span></div>
           </div>
         </section>
+        <section class="governance-panel issue-command issue-run-command">
+          <div class="governance-toolbar" style="margin-bottom:10px">
+            <div class="governance-panel-title" style="margin-bottom:0" data-i18n="executionRunDetail">Execution Run detail</div>
+            <div class="governance-actions">
+              <input class="config-input" id="run-detail-id" data-i18n-placeholder="runIdPlaceholder" placeholder="run id" style="min-width:260px" />
+              <button class="btn" onclick="fetchRunDetail()" data-i18n="inspectRun">Inspect run</button><button class="btn btn-primary" onclick="decideRunApproval('approved')" data-i18n="approveGate">Approve gate</button><button class="btn" onclick="decideRunApproval('rejected')" data-i18n="rejectGate">Reject gate</button>
+            </div>
+          </div>
+          <div class="issue-json-editor" id="run-detail-output" data-i18n="runDetailEmpty">Enter a run ID to inspect its approval, node, and verifier timeline.</div>
+        </section>
+        <section class="governance-panel issue-command issue-dag-command">
+          <div class="governance-toolbar" style="margin-bottom:10px">
+            <div class="governance-panel-title" style="margin-bottom:0" data-i18n="dagTitle">Restricted DAG</div>
+            <div class="governance-actions"><button class="btn" onclick="validateDag()" data-i18n="dagValidate">Validate</button><button class="btn" onclick="saveDagTemplate()" data-i18n="dagSaveTemplate">Save template</button><button class="btn btn-primary" onclick="runDagTemplate()" data-i18n="dagRunTemplate">Run template</button></div>
+          </div>
+          <textarea class="issue-json-editor" id="dag-definition-input" rows="8">{"id":"read-proof","title":"Read-only proof","nodes":[{"id":"first","toolName":"glob","args":{"pattern":"package.json"}}]}</textarea>
+          <input class="config-input" id="dag-template-id" data-i18n-placeholder="dagTemplateId" placeholder="template id (must equal dag.id)" style="margin-top:8px;min-width:260px" />
+          <pre class="issue-json-editor" id="dag-result-output" data-i18n="dagHint">Only workflow-eligible read-only tools are accepted. Approval-gated DAGs must be saved as a template; approve or reject them from Run detail.</pre>
+        </section>
         <div class="issue-shell">
           <section class="governance-panel">
             <div class="governance-panel-title" data-i18n="issueList">Issues</div>
@@ -5644,6 +6784,92 @@
                 <input class="config-input" id="issue-comment-input" data-i18n-placeholder="issueComment" placeholder="comment" />
                 <button class="btn" onclick="commentIssue()" data-i18n="issueComment">Comment</button>
               </div>
+              <div class="governance-panel-title" style="margin:16px 0 0">Cross-role delivery</div>
+              <div class="skill-files">Evidence-linked role handoffs for this Issue. Raw tool output is not copied here.</div>
+              <div class="p3-observation-grid">
+                <input class="config-input" id="handoff-from-role" placeholder="from role" />
+                <input class="config-input" id="handoff-to-role" placeholder="to role" />
+                <input class="config-input" id="handoff-message-id" placeholder="messageId" />
+                <input class="config-input" id="handoff-run-id" placeholder="runId (optional)" />
+                <input class="config-input wide" id="handoff-evidence-ref" placeholder="evidence reference" />
+                <select class="config-select" id="handoff-status"><option value="delivered">delivered</option><option value="reviewed">reviewed</option><option value="returned">returned</option><option value="failed">failed</option></select>
+                <select class="config-select" id="handoff-decision"><option value="pending">review pending</option><option value="approved">approved</option><option value="returned">returned</option><option value="reopened">reopened</option></select>
+                <textarea class="config-input wide" id="handoff-summary" rows="2" placeholder="bounded delivery summary"></textarea>
+                <input class="config-input wide" id="handoff-open-risk" placeholder="open risk (optional)" />
+                <button class="btn" onclick="recordRoleHandoff()">Record delivery</button>
+              </div>
+              <div class="tool-quality-list" id="role-handoff-list"></div>
+              <div class="governance-panel-title" style="margin:16px 0 0" data-i18n="p3ObservationTitle">P3 handoff observation</div>
+              <div class="skill-files" data-i18n="p3ObservationDesc">Records confirmed context misses for the P3 decision gate. This does not create task memory.</div>
+              <div class="p3-observation-grid">
+                <select class="config-select" id="p3-observation-kind">
+                  <option value="handoff_missing_context" data-i18n="p3KindHandoff">handoff missing context</option>
+                  <option value="retrieval_miss" data-i18n="p3KindRetrieval">retrieval miss</option>
+                  <option value="duplicate_diagnosis" data-i18n="p3KindDuplicate">duplicate diagnosis</option>
+                  <option value="issue_reopened" data-i18n="p3KindReopened">issue reopened</option>
+                </select>
+                <input class="config-input" id="p3-observation-evidence" data-i18n-placeholder="p3EvidencePlaceholder" placeholder="evidence reference" />
+                <textarea class="config-input wide" id="p3-observation-message" rows="3" data-i18n-placeholder="p3ImpactPlaceholder" placeholder="confirmed handoff or retrieval miss and its impact"></textarea>
+                <button class="btn" onclick="recordP3Observation()" data-i18n="p3Record">Record observation</button>
+              </div>
+              <div class="governance-panel-title" style="margin:16px 0 0">Decision-card value validation</div>
+              <div class="skill-files">Reviewer-only comparison of existing Issue/evidence retrieval with a bounded decision card. This is evaluation-only and never writes task memory.</div>
+              <div class="p3-observation-grid">
+                <select class="config-select wide" id="decision-card-observation"><option value="">Select a confirmed observation</option></select>
+                <input class="config-input wide" id="decision-card-evidence" placeholder="source evidence reference" />
+                <input class="config-input wide" id="decision-card-query" placeholder="handoff/retrieval question" />
+                <textarea class="config-input wide" id="decision-card-summary" rows="2" placeholder="bounded confirmed decision summary"></textarea>
+                <textarea class="config-input wide" id="decision-card-baseline" rows="2" placeholder="existing Issue/evidence retrieval outcome"></textarea>
+                <textarea class="config-input wide" id="decision-card-assisted" rows="2" placeholder="decision-card assisted outcome"></textarea>
+                <select class="config-select" id="decision-card-verdict"><option value="improved">improved</option><option value="not_improved">not improved</option><option value="invalid">invalid sample</option></select>
+                <button class="btn" onclick="recordDecisionCard()">Record Reviewer validation</button>
+              </div>
+              <div class="tool-quality-list" id="decision-card-list"></div>
+              <div class="governance-panel-title" style="margin:16px 0 0" data-i18n="decisionLookupTitle">Decision candidate lookup</div>
+              <div class="skill-files" data-i18n="decisionLookupDesc">Observation-only references from local Issue Tracker facts. Results are never injected into an agent session.</div>
+              <div class="issue-actions">
+                <input class="config-input" id="decision-lookup-query" data-i18n-placeholder="decisionLookupPlaceholder" placeholder="search verified decisions or handoff context" />
+                <button class="btn" onclick="fetchDecisionCandidates()" data-i18n="decisionLookupSearch">Search candidates</button>
+              </div>
+              <div class="tool-quality-list" id="decision-lookup-results"></div>
+            </section>
+            <section class="governance-panel">
+              <div class="governance-toolbar" style="margin-bottom:10px">
+                <div class="governance-panel-title" style="margin-bottom:0"><span data-i18n="toolQualityFindings">Tool quality findings</span> <span class="badge" id="tool-quality-count">0</span></div>
+                <button class="btn" onclick="fetchToolQuality()" data-i18n="refresh">Refresh</button>
+              </div>
+              <div class="tool-quality-filters">
+                <input class="config-input" id="tool-quality-tool-filter" data-i18n-placeholder="toolFilter" placeholder="tool" />
+                <input class="config-input" id="tool-quality-tenant-filter" data-i18n-placeholder="tenantFilter" placeholder="tenant" />
+                <select class="config-select" id="tool-quality-category-filter">
+                  <option value="" data-i18n="categoryFilter">category</option>
+                  <option value="authorization_denied" data-i18n="qualityCategoryAuthorizationDenied">authorization denied</option>
+                  <option value="invalid_input" data-i18n="qualityCategoryInvalidInput">invalid input</option>
+                  <option value="timeout_or_unavailable" data-i18n="qualityCategoryTimeout">timeout or unavailable</option>
+                  <option value="execution_failure" data-i18n="qualityCategoryExecutionFailure">execution failure</option>
+                  <option value="unknown" data-i18n="qualityCategoryUnknown">unknown</option>
+                </select>
+                <select class="config-select" id="tool-quality-severity-filter">
+                  <option value="" data-i18n="severityFilter">severity</option>
+                  <option value="high" data-i18n="qualitySeverityHigh">high</option>
+                  <option value="warning" data-i18n="qualitySeverityWarning">warning</option>
+                  <option value="info" data-i18n="qualitySeverityInfo">info</option>
+                </select>
+                <select class="config-select" id="tool-quality-routed-filter">
+                  <option value="" data-i18n="routeStateFilter">route state</option>
+                  <option value="false" data-i18n="qualityRouteUnrouted">unrouted</option>
+                  <option value="true" data-i18n="qualityRouteRouted">routed</option>
+                </select>
+                <button class="btn btn-primary" onclick="fetchToolQuality()" data-i18n="filter">Filter</button>
+              </div>
+              <div class="skill-files" id="tool-quality-summary" style="margin-bottom:10px"></div>
+              <div class="tool-quality-list" id="tool-quality-findings"><div class="loading">Loading...</div></div>
+              <div class="governance-panel-title" style="margin:14px 0 0" data-i18n="advisoryScorecards">Advisory quality scorecards</div>
+              <div class="skill-files" data-i18n="advisoryScorecardsDesc">Read-only aggregates. They never retry tools or change parameters, policies, or evidence.</div>
+              <div class="tool-quality-scorecards" id="tool-quality-scorecards"><div class="loading">Loading...</div></div>
+              <div class="governance-panel-title" style="margin:14px 0 0" data-i18n="p3DecisionProgress">P3 decision-gate progress</div>
+              <div class="skill-files" data-i18n="p3DecisionDesc">Advisory only. Even when numeric thresholds are met, retrieval and privacy review remain manual requirements.</div>
+              <div class="p3-gate-grid" id="p3-gate-progress"><div class="loading">Loading...</div></div>
             </section>
             <section class="governance-panel">
               <div class="governance-panel-title" data-i18n="issueWorkstations">Agent workstations</div>
@@ -5676,33 +6902,36 @@
       <!-- Page: Roles -->
       <div class="page" id="page-roles">
         <div class="roles-toolbar">
-          <div class="section-title" style="margin-bottom:0">Roles <span class="badge" id="role-count">0</span></div>
-          <div class="role-active-pill" id="active-role-pill">Active role: Base</div>
+          <div class="section-title" style="margin-bottom:0"><span data-i18n="rolesTitle">Roles</span> <span class="badge" id="role-count">0</span></div>
+          <div class="role-active-pill" id="active-role-pill" data-i18n="activeRoleBase">Active role: Base</div>
         </div>
         <div class="roles-grid" id="roles-grid"><div class="loading">Loading...</div></div>
       </div>
 
       <!-- Page: Store -->
       <div class="page" id="page-store">
-        <div class="section-title">Skill Store <button class="btn" onclick="refreshStore()" id="refresh-store-btn" style="font-size:12px;padding:6px 14px;margin-left:8px">Refresh</button></div>
+        <div class="section-title"><span data-i18n="skillStoreTitle">Skill Store</span> <button class="btn" onclick="refreshStore()" id="refresh-store-btn" style="font-size:12px;padding:6px 14px;margin-left:8px" data-i18n="refresh">Refresh</button></div>
         <div class="store-install-bar">
-          <input class="config-input" id="github-url-input" type="text" placeholder="Install a skill from a GitHub repository URL..." />
-          <button class="btn btn-primary" onclick="installFromGithub()">Install</button>
+          <input class="config-input" id="github-url-input" type="text" data-i18n-placeholder="installGithubPlaceholder" placeholder="Install a skill from a GitHub repository URL..." />
+          <button class="btn btn-primary" onclick="installFromGithub()" data-i18n="install">Install</button>
         </div>
         <div class="skills-grid" id="store-grid"><div class="loading">Loading...</div></div>
       </div>
 
       <!-- Page: Governance -->
       <div class="page" id="page-governance">
-        <div class="governance-toolbar">
-          <div class="section-title" style="margin-bottom:0"><span data-i18n="pageGovernance">Governance</span> <span class="badge" id="policy-tenant-count">0</span></div>
+        <div class="governance-command">
+          <div class="governance-command-copy">
+            <div class="section-title"><span data-i18n="pageGovernance">Governance</span> <span class="badge" id="policy-tenant-count">0</span></div>
+            <p data-i18n="governanceIntro">Manage tenant tool boundaries, then inspect the authorization decisions they produce.</p>
+          </div>
           <div class="governance-actions">
             <button class="btn" onclick="fetchGovernance()" data-i18n="refresh">Refresh</button>
             <button class="btn btn-primary" onclick="savePolicyTenant()" data-i18n="policySave">Save policy</button>
           </div>
         </div>
-        <div class="governance-layout">
-          <section class="governance-panel">
+        <div class="governance-layout governance-policy-workspace">
+          <section class="governance-panel governance-tenant-rail">
             <div class="governance-panel-title" data-i18n="policyTenantsTitle">Tenant policies</div>
             <div class="governance-actions" style="margin-bottom:12px">
               <button class="btn" onclick="newPolicyTenant()" data-i18n="policyNewTenant">New tenant</button>
@@ -5714,15 +6943,19 @@
           <section class="governance-panel">
             <div class="governance-panel-title" data-i18n="policyEditorTitle">Policy editor</div>
             <div class="policy-editor">
-              <div class="config-row">
-                <label class="config-label" for="policy-tenant-id" data-i18n="policyTenantId">Tenant ID</label>
-                <input class="config-input" id="policy-tenant-id" type="text" placeholder="tenant-a" />
-                <label class="config-label" for="policy-default" data-i18n="policyDefault">Default</label>
-                <select class="config-select" id="policy-default">
-                  <option value="">inherit</option>
-                  <option value="allow">allow</option>
-                  <option value="deny">deny</option>
-                </select>
+              <div class="policy-primary-grid">
+                <div>
+                  <label class="config-label" for="policy-tenant-id" data-i18n="policyTenantId">Tenant ID</label>
+                  <input class="config-input" id="policy-tenant-id" type="text" placeholder="tenant-a" />
+                </div>
+                <div>
+                  <label class="config-label" for="policy-default" data-i18n="policyDefault">Default</label>
+                  <select class="config-select" id="policy-default">
+                    <option value="" data-i18n="policyInherit">inherit</option>
+                    <option value="allow" data-i18n="policyAllowDecision">allow</option>
+                    <option value="deny" data-i18n="policyDenyDecision">deny</option>
+                  </select>
+                </div>
               </div>
               <div class="policy-grid">
                 <div>
@@ -5733,24 +6966,31 @@
                   <label class="config-label" for="policy-deny" data-i18n="policyDeny">Denied tools</label>
                   <textarea class="config-input policy-textarea" id="policy-deny" placeholder="execute_shell, send_file"></textarea>
                 </div>
-                <div>
-                  <label class="config-label" for="policy-roles" data-i18n="policyRoles">Role rules JSON</label>
-                  <textarea class="config-input policy-textarea" id="policy-roles" placeholder='{"engineer-cat":{"allow":["execute_shell"]}}'></textarea>
-                </div>
-                <div>
-                  <label class="config-label" for="policy-users" data-i18n="policyUsers">User rules JSON</label>
-                  <textarea class="config-input policy-textarea" id="policy-users" placeholder='{"restricted-user":{"deny":["execute_shell"]}}'></textarea>
-                </div>
               </div>
-              <div>
-                <label class="config-label" for="policy-resources" data-i18n="policyResources">Resource ABAC JSON</label>
-                <textarea class="config-input policy-textarea" id="policy-resources" placeholder='[{"id":"block-prod","effect":"deny","tools":["read_file"],"resourceIncludes":"prod-secret"}]'></textarea>
-              </div>
+              <details class="policy-advanced" open>
+                <summary data-i18n="policyAdvancedRules">Advanced role, user, and resource rules</summary>
+                <div class="policy-advanced-content">
+                  <div class="policy-grid">
+                    <div>
+                      <label class="config-label" for="policy-roles" data-i18n="policyRoles">Role rules JSON</label>
+                      <textarea class="config-input policy-textarea" id="policy-roles" placeholder='{"engineer-cat":{"allow":["execute_shell"]}}'></textarea>
+                    </div>
+                    <div>
+                      <label class="config-label" for="policy-users" data-i18n="policyUsers">User rules JSON</label>
+                      <textarea class="config-input policy-textarea" id="policy-users" placeholder='{"restricted-user":{"deny":["execute_shell"]}}'></textarea>
+                    </div>
+                  </div>
+                  <div>
+                    <label class="config-label" for="policy-resources" data-i18n="policyResources">Resource ABAC JSON</label>
+                    <textarea class="config-input policy-textarea" id="policy-resources" placeholder='[{"id":"block-prod","effect":"deny","tools":["read_file"],"resourceIncludes":"prod-secret"}]'></textarea>
+                  </div>
+                </div>
+              </details>
               <div class="config-saved" id="policy-save-state"></div>
             </div>
           </section>
         </div>
-        <section class="governance-panel" style="margin-top:16px">
+        <section class="governance-panel governance-audit-workspace" style="margin-top:16px">
           <div class="governance-toolbar">
             <div class="governance-panel-title" style="margin-bottom:0" data-i18n="auditTitle">Authorization audit</div>
             <div class="governance-actions">
@@ -5758,7 +6998,8 @@
               <button class="btn" onclick="exportPolicyAuditCsv()" data-i18n="auditExportCsv">Export CSV</button>
             </div>
           </div>
-          <div class="governance-filters">
+          <div class="audit-filter-shell">
+          <div class="audit-filter-grid">
             <select class="config-select" id="audit-preset-filter" onchange="applyAuditPresetFromUi()">
               <option value="" data-i18n="auditPresetAny">preset</option>
             </select>
@@ -5769,21 +7010,24 @@
             <input class="config-input" id="audit-resource-action-filter" data-i18n-placeholder="auditResourceActionFilter" placeholder="action" />
             <select class="config-select" id="audit-resource-sensitivity-filter">
               <option value="" data-i18n="auditAnySensitivity">any sensitivity</option>
-              <option value="public">public</option>
-              <option value="internal">internal</option>
-              <option value="sensitive">sensitive</option>
-              <option value="secret">secret</option>
+              <option value="public" data-i18n="sensitivityPublic">public</option>
+              <option value="internal" data-i18n="sensitivityInternal">internal</option>
+              <option value="sensitive" data-i18n="sensitivitySensitive">sensitive</option>
+              <option value="secret" data-i18n="sensitivitySecret">secret</option>
             </select>
             <select class="config-select" id="audit-decision-filter">
               <option value="" data-i18n="auditAnyDecision">any decision</option>
-              <option value="allowed">allowed</option>
-              <option value="denied">denied</option>
+              <option value="allowed" data-i18n="decisionAllowed">allowed</option>
+              <option value="denied" data-i18n="decisionDenied">denied</option>
             </select>
           </div>
-          <div class="skill-files" id="audit-summary" style="margin-bottom:10px"></div>
-          <div class="governance-actions" style="margin-bottom:10px">
-            <button class="btn" onclick="fetchPolicyAudit(Math.max(0,(auditState.offset||0)-(auditState.limit||100)))" data-i18n="auditPrev">Previous</button>
-            <button class="btn" onclick="fetchPolicyAudit((auditState.offset||0)+(auditState.limit||100))" data-i18n="auditNext">Next</button>
+          <div class="audit-footer">
+            <div class="skill-files" id="audit-summary"></div>
+            <div class="governance-actions">
+              <button class="btn" onclick="fetchPolicyAudit(Math.max(0,(auditState.offset||0)-(auditState.limit||100)))" data-i18n="auditPrev">Previous</button>
+              <button class="btn" onclick="fetchPolicyAudit((auditState.offset||0)+(auditState.limit||100))" data-i18n="auditNext">Next</button>
+            </div>
+          </div>
           </div>
           <div class="audit-table" id="audit-events"><div class="loading">Loading...</div></div>
         </section>
@@ -5798,9 +7042,10 @@
             <button class="btn" onclick="exportCostCsv()" data-i18n="costExportCsv">Export CSV</button>
           </div>
         </div>
-        <section class="governance-panel cost-cockpit">
+        <section class="governance-panel cost-cockpit cost-overview-workspace">
       <div class="cost-signal-grid">
-        <div class="cost-signal-card"><strong id="cost-total-tokens">0</strong><span data-i18n="costTotalTokens">Total tokens</span></div>
+        <div class="cost-signal-card"><strong id="cost-total-tokens">0</strong><span data-i18n="costActualProviderTokens">Actual provider tokens</span></div>
+        <div class="cost-signal-card"><strong id="cost-prompt-estimate">0</strong><span data-i18n="costPromptEstimate">Prompt estimate (not billed)</span></div>
         <div class="cost-signal-card"><strong id="cost-estimated-usd">$0.00</strong><span data-i18n="costEstimatedUsd">Estimated cost</span></div>
         <div class="cost-signal-card"><strong id="cost-saved-schema">0</strong><span data-i18n="costSavedSchema">Saved schema tokens</span></div>
         <div class="cost-signal-card"><strong id="cost-saved-chars">0</strong><span data-i18n="costSavedChars">Saved evidence chars</span></div>
@@ -5812,9 +7057,9 @@
           </select>
           <input class="config-input" id="cost-tenant-filter" data-i18n-placeholder="auditTenantFilter" placeholder="tenant" />
           <input class="config-input" id="cost-user-filter" data-i18n-placeholder="auditUserFilter" placeholder="user" />
-          <input class="config-input" id="cost-provider-filter" placeholder="provider" />
-          <input class="config-input" id="cost-model-filter" placeholder="model" />
-          <input class="config-input" id="cost-role-filter" placeholder="role" />
+          <input class="config-input" id="cost-provider-filter" data-i18n-placeholder="costProviderFilter" placeholder="provider" />
+          <input class="config-input" id="cost-model-filter" data-i18n-placeholder="costModelFilter" placeholder="model" />
+          <input class="config-input" id="cost-role-filter" data-i18n-placeholder="costRoleFilter" placeholder="role" />
           <select class="config-select" id="cost-event-type-filter">
             <option value="" data-i18n="costAnyEvent">any event</option>
             <option value="provider_usage">provider_usage</option>
@@ -5829,9 +7074,9 @@
       </div>
     </section>
     <div class="cost-lane-grid">
-      <section class="governance-panel">
+      <section class="governance-panel cost-events-workspace">
         <div class="governance-toolbar">
-          <div class="governance-panel-title" style="margin-bottom:0">Events</div>
+          <div class="governance-panel-title" style="margin-bottom:0" data-i18n="costEventsTitle">Events</div>
           <div class="governance-actions">
             <button class="btn" onclick="fetchCostEvents(Math.max(0,(costState.offset||0)-(costState.limit||100)))" data-i18n="auditPrev">Previous</button>
             <button class="btn" onclick="fetchCostEvents((costState.offset||0)+(costState.limit||100))" data-i18n="auditNext">Next</button>
@@ -5840,7 +7085,7 @@
         </div>
         <div class="audit-table" id="cost-events"><div class="loading">Loading...</div></div>
       </section>
-      <div class="cost-side-stack">
+      <div class="cost-side-stack cost-insights-workspace">
         <section class="governance-panel">
           <div class="section-title" data-i18n="costBusinessKpis">Business KPI</div>
           <div class="audit-table" id="cost-business-kpis"><div class="loading">Loading...</div></div>
@@ -5853,9 +7098,17 @@
           <div class="section-title" data-i18n="costAlerts">Budget alerts</div>
           <div class="audit-table" id="cost-alerts"><div class="loading">Loading...</div></div>
         </section>
+        <section class="governance-panel">
+          <div class="governance-toolbar" style="margin-bottom:10px">
+            <div class="section-title" style="margin-bottom:0" data-i18n="strategyDecisionsTitle">Advisory strategy decisions</div>
+            <button class="btn" onclick="fetchStrategyDecisions()" data-i18n="refresh">Refresh</button>
+          </div>
+          <div class="skill-files" data-i18n="strategyDecisionsDesc">Recorded tool-schema selections. Viewing these records never changes runtime policy.</div>
+          <div class="tool-quality-list" id="cost-strategy-decisions"><div class="loading">Loading...</div></div>
+        </section>
       </div>
     </div>
-    <div class="cost-policy-grid">
+    <div class="cost-policy-grid cost-editor-workspace">
       <section class="governance-panel">
         <div class="governance-toolbar">
           <div class="section-title" style="margin-bottom:0" data-i18n="costBudgetPolicy">Budget policy</div>
@@ -5885,17 +7138,17 @@
       <div class="stat-card"><div class="stat-value" id="cost-kpi-budget-blocks">0</div><div class="stat-label" data-i18n="costBudgetBlocks">Budget blocks</div></div>
       <div class="stat-card"><div class="stat-value" id="cost-kpi-top-role">-</div><div class="stat-label" data-i18n="costTopRole">Top role</div></div>
     </div>
-  </div>
+  </main>
 
     </div>
   </div>
 
   <!-- Logs Modal -->
-  <div class="modal-overlay" id="logs-modal">
+  <div class="modal-overlay" id="logs-modal" role="dialog" aria-modal="true" aria-labelledby="logs-title" aria-hidden="true">
     <div class="modal">
       <div class="modal-header">
         <h3 id="logs-title">Logs</h3>
-        <button class="modal-close" onclick="closeLogs()">&times;</button>
+        <button class="modal-close" onclick="closeLogs()" aria-label="Close logs">&times;</button>
       </div>
       <div class="modal-body" id="logs-body">No logs yet</div>
     </div>
@@ -5947,7 +7200,7 @@ navStore: 'Store',
 navGovernance: 'Governance',
 navCost: 'Cost',
 navIssues: 'Issues',
-navCompanion: 'Chat',
+        navCompanion: 'Chat',
         footerControlRoom: 'control room',
         topbarSurface: 'Local Dashboard',
         online: 'Online',
@@ -6007,6 +7260,7 @@ pageIssues: 'Issue Tracker',
         roomNoLogs: 'Terminal idle.',
         activeRole: 'Active role: ',
         refresh: 'Refresh',
+        save: 'Save',
         servicesTitle: 'Services',
         servicesSubtitle: 'Surfaces and local processes.',
         nextActionsTitle: 'Actions',
@@ -6157,6 +7411,11 @@ pageIssues: 'Issue Tracker',
         policyDeleted: 'Policy deleted.',
         policyTenantRequired: 'Tenant ID is required.',
         policyInvalidJson: 'Invalid JSON in ',
+        governanceIntro: 'Manage tenant tool boundaries, then inspect the authorization decisions they produce.',
+        policyInherit: 'inherit',
+        policyAllowDecision: 'allow',
+        policyDenyDecision: 'deny',
+        policyAdvancedRules: 'Advanced role, user, and resource rules',
         auditTitle: 'Authorization audit',
         auditTenantFilter: 'tenant',
         auditUserFilter: 'user',
@@ -6166,14 +7425,43 @@ pageIssues: 'Issue Tracker',
 auditExportCsv: 'Export CSV',
 auditPrev: 'Previous',
 auditNext: 'Next',
-auditBackend: 'backend',
-auditTotal: 'total',
+        auditBackend: 'backend',
+        auditTotal: 'total',
+        auditDecision: 'decision',
+        auditTool: 'tool',
 auditPresetAny: 'preset',
 auditResourceTypeFilter: 'resource type',
 auditResourceActionFilter: 'action',
-auditAnySensitivity: 'any sensitivity',
+        auditAnySensitivity: 'any sensitivity',
+        sensitivityPublic: 'public',
+        sensitivityInternal: 'internal',
+        sensitivitySensitive: 'sensitive',
+        sensitivitySecret: 'secret',
+        decisionAllowed: 'allowed',
+        decisionDenied: 'denied',
 costExportCsv: 'Export CSV',
 costAnyEvent: 'any event',
+costActualProviderTokens: 'Actual provider tokens',
+costPromptEstimate: 'Prompt estimate (not billed)',
+costProviderFilter: 'provider',
+costModelFilter: 'model',
+costRoleFilter: 'role',
+costEventsTitle: 'Events',
+costActualTokens: 'actual tokens',
+costPromptEstimateShort: 'prompt estimate',
+costProviderSummary: 'provider',
+costModelSummary: 'model',
+costEventSummary: 'event',
+costSavedSchemaSummary: 'saved schema',
+costSavedCharsSummary: 'saved chars',
+costProjected: 'projected',
+costThreshold: 'threshold',
+costCalls: 'calls',
+costTurns: 'turns',
+costAverage: 'avg',
+costWarnings: 'warn',
+costBlocks: 'block',
+costCases: 'cases',
 costTotalTokens: 'Total tokens',
 costEstimatedUsd: 'Estimated cost',
 costSavedSchema: 'Saved schema tokens',
@@ -6242,10 +7530,120 @@ issueNoWorkstations: 'No agent workstation yet.',
         tokenSavedHint: 'Token was filled automatically. Click Save to persist it.',
         qrcodeExpired: 'QR code expired. Please request a new one.',
         justNow: 'just now',
+        chatPlaceholder: 'Type a message...',
+        send: 'Send',
+        configTitle: 'Config',
+        skillsTitle: 'Skills',
+        rolesTitle: 'Roles',
+        skillStoreTitle: 'Skill Store',
+        installGithubPlaceholder: 'Install a skill from a GitHub repository URL...',
+        activeRoleBase: 'Active role: Base',
+        roleMicroTask: 'Micro task',
+        roleTaskBase: 'Synchronize runtime signals',
+        roleTaskBench: 'Replay a benchmark trace',
+        roleTaskEngineer: 'Assemble a safe patch',
+        roleTaskInspector: 'Inspect the evidence trail',
+        roleTaskMemory: 'Index durable facts',
+        roleTaskOps: 'Check service heartbeat',
+        roleTaskResearcher: 'Map source context',
+        roleTaskReviewer: 'Verify acceptance evidence',
+        roleTaskSecurity: 'Review an access boundary',
+        roleTaskDefault: 'Prepare a role work packet',
+        executionRunDetail: 'Execution Run detail',
+        runIdPlaceholder: 'run id',
+        inspectRun: 'Inspect run',
+        approveGate: 'Approve gate',
+        rejectGate: 'Reject gate',
+        runDetailEmpty: 'Enter a run ID to inspect its approval, node, and verifier timeline.',
+        dagTitle: 'Restricted DAG',
+        dagValidate: 'Validate',
+        dagSaveTemplate: 'Save template',
+        dagRunTemplate: 'Run template',
+        dagTemplateId: 'template id (must equal dag.id)',
+        dagHint: 'Only workflow-eligible read-only tools are accepted. Approval-gated DAGs must be saved as a template; approve or reject them from Run detail.',
+        p3ObservationTitle: 'P3 handoff observation',
+        p3ObservationDesc: 'Records confirmed context misses for the P3 decision gate. This does not create task memory.',
+        p3EvidencePlaceholder: 'evidence reference',
+        p3ImpactPlaceholder: 'confirmed handoff or retrieval miss and its impact',
+        p3Record: 'Record observation',
+        p3DecisionProgress: 'P3 decision-gate progress',
+        p3DecisionDesc: 'Advisory only. Even when numeric thresholds are met, retrieval and privacy review remain manual requirements.',
+        p3KindHandoff: 'handoff missing context',
+        p3KindRetrieval: 'retrieval miss',
+        p3KindDuplicate: 'duplicate diagnosis',
+        p3KindReopened: 'issue reopened',
+        qualityCategoryAuthorizationDenied: 'authorization denied',
+        qualityCategoryInvalidInput: 'invalid input',
+        qualityCategoryTimeout: 'timeout or unavailable',
+        qualityCategoryExecutionFailure: 'execution failure',
+        qualityCategoryUnknown: 'unknown',
+        qualitySeverityHigh: 'high',
+        qualitySeverityWarning: 'warning',
+        qualitySeverityInfo: 'info',
+        qualityRouteUnrouted: 'unrouted',
+        qualityRouteRouted: 'routed',
+        toolQualityFindings: 'Tool quality findings',
+        toolFilter: 'tool',
+        tenantFilter: 'tenant',
+        categoryFilter: 'category',
+        severityFilter: 'severity',
+        routeStateFilter: 'route state',
+        filter: 'Filter',
+        advisoryScorecards: 'Advisory quality scorecards',
+        advisoryScorecardsDesc: 'Read-only aggregates. They never retry tools or change parameters, policy, or evidence.',
+        qualityNoFindings: 'No tool quality findings match these filters.',
+        qualityNoScorecards: 'No scorecards are available for these filters.',
+        qualityOpenIssue: 'Open issue',
+        qualityCreateIssue: 'Create issue',
+        qualityCopyEvidence: 'Copy evidence reference',
+        qualityNoEvidence: 'No evidence reference available.',
+        qualityAdvisory: 'advisory',
+        qualitySuccess: 'success',
+        qualityAverage: 'average',
+        qualityUnresolvedHigh: 'unresolved high',
+        qualityRepeatFailures: 'repeat failures',
+        qualityRouted: 'routed',
+        p3Findings: 'findings',
+        p3Identities: 'task/session identities',
+        p3Days: 'observation days',
+        p3HandoffMisses: 'handoff/retrieval misses',
+        p3DuplicateReopened: 'duplicate/reopened cases',
+        p3Met: 'met',
+        p3Observing: 'observing',
+        p3ManualReview: 'Numeric thresholds met; manual retrieval/privacy review required.',
+        p3StillObserving: 'Still observing; do not implement task memory yet.',
+        p3ConfirmedObservations: 'confirmed observations',
+        p3ManualRequirements: 'manual requirements',
+        decisionLookupTitle: 'Decision candidate lookup',
+        decisionLookupDesc: 'Observation-only references from local Issue Tracker facts. Results are never injected into an agent session.',
+        decisionLookupPlaceholder: 'search verified decisions or handoff context',
+        decisionLookupSearch: 'Search candidates',
+        decisionLookupEmpty: 'No matching decision candidates.',
+        strategyDecisionsTitle: 'Advisory strategy decisions',
+        strategyDecisionsDesc: 'Recorded tool-schema selections. Viewing these records never changes runtime policy.',
+        strategyDecisionsEmpty: 'No recorded strategy decisions match the current filters.',
+        issueTitleRequired: 'Title is required.',
+        issueSelectBeforeObservation: 'Select an issue before recording an observation.',
+        issueEvidenceImpactRequired: 'Evidence reference and confirmed impact are required.',
+        issueObservationRecorded: 'P3 observation recorded.',
+        evidenceCopied: 'Evidence reference copied. Use inspect_evidence with your authorized runtime context.',
+        runIdRequired: 'Enter an execution run ID.',
+        runLoading: 'Loading run evidence...',
+        runDetailFailed: 'Run detail failed: ',
+        runTimeline: 'Timeline',
+        runNoEvents: 'No projected run events.',
+        runArtifacts: 'Receipt artifacts',
+        runNone: 'None',
+        runAudit: 'Receipt audit',
+        runNoAudit: 'No receipt audit record',
+        dagValidationFailed: 'DAG validation failed: ',
+        dagRunFailed: 'DAG run failed: ',
+        dagTemplateSaveFailed: 'Template save failed: ',
+        approvalDecisionFailed: 'Approval decision failed: ',
       },
       zh: {
         navRuntime: '运行时',
-        navRoom: 'Room',
+        navRoom: '工作间',
         navRoles: '角色',
         navSkills: '技能',
         navSkillFactory: '工厂',
@@ -6254,39 +7652,39 @@ navStore: '商店',
 navGovernance: '治理',
 navCost: '成本',
 navIssues: '任务',
-navCompanion: 'Chat',
+        navCompanion: '对话',
         footerControlRoom: '控制室',
         topbarSurface: '本地面板',
         online: '在线',
         offline: '离线',
         pageRuntime: '运行时',
-        pageRoom: 'Room',
+        pageRoom: '工作间',
         pageRoles: '角色',
         pageSkills: '技能',
-        pageSkillFactory: 'Skill 工厂',
+        pageSkillFactory: '技能工厂',
         pageConfig: '配置',
         pageStore: '商店',
 pageGovernance: '治理',
 pageCost: '成本中心',
 pageIssues: '任务跟踪',
-        pageCompanion: 'Chat',
-        pageChat: 'Chat',
+        pageCompanion: '对话',
+        pageChat: '对话',
         heroEyebrow: '本地',
-        heroTitle: 'Runtime',
+        heroTitle: '运行时',
         heroDesc: 'IM 入口、角色与本地工作信号。',
         roomReset: '重置',
         roomCopy: '复制',
-        roomSendChat: '填入 Chat',
-        roomAgentsTitle: 'Agent Bay',
+        roomSendChat: '填入对话',
+        roomAgentsTitle: '智能体席位',
         roomAgentsSubtitle: '可用角色工位。',
         roomMissionTitle: '任务',
-        roomMissionSubtitle: '交给 lead agent 的调度包。',
+        roomMissionSubtitle: '交给主智能体的调度包。',
         roomRepo: '工作区',
         roomMission: '需求',
         roomMode: '模式',
         roomGenerate: '生成调度包',
         roomPacketTitle: '调度包',
-        roomPacketSubtitle: '可直接交给 lead agent。',
+        roomPacketSubtitle: '可直接交给主智能体。',
         roomStageTitle: '流程',
         roomPolicyTitle: '策略',
         roomHandoffTitle: '交接',
@@ -6296,38 +7694,39 @@ pageIssues: '任务跟踪',
         roomSent: '已填入',
         roomNeedRequest: '先填写需求。',
         roomBroadcast: '派发',
-        roomBroadcastPlaceholder: '把目标派发到 Room...',
-        roomEmpty: '地板上还没有 agent。',
+        roomBroadcastPlaceholder: '把目标派发到工作间...',
+        roomEmpty: '当前还没有智能体。',
         roomFloorLabel: '房间',
         roomOnlineLabel: '在线',
-        roomGoalKicker: 'Goal 看板',
-        roomGoalEmptyTitle: '等待 Room 任务',
-        roomGoalEmptyBody: '把任务派发给 Room 后，会显示在这里。',
-        roomGoalTitle: '当前 Room Goal',
-        roomSeatLimit: 'Room 座位已满。',
+        roomGoalKicker: '目标看板',
+        roomGoalEmptyTitle: '等待工作间任务',
+        roomGoalEmptyBody: '把任务派发到工作间后，会显示在这里。',
+        roomGoalTitle: '当前工作间目标',
+        roomSeatLimit: '工作间席位已满。',
         roomAgentStarting: '启动中...',
-        roomAgentFailed: 'Agent 异常: ',
+        roomAgentFailed: '智能体异常：',
         roomSend: '发送',
-        roomInputPlaceholder: '给这个 agent 派一个任务...',
+        roomInputPlaceholder: '给这个智能体派一个任务...',
         roomRemove: '移除',
-        roomNoPetSelected: '选择一个 agent terminal。',
+        roomNoPetSelected: '请选择一个智能体终端。',
         roomNoLogs: '终端待命。',
         activeRole: '当前角色：',
         refresh: '刷新',
+        save: '保存',
         servicesTitle: '服务',
         servicesSubtitle: '入口与本地进程。',
         nextActionsTitle: '动作',
         nextActionsSubtitle: '现在可做。',
         loadingActions: '正在检查配置...',
         signalsTitle: '事件',
-        signalsSubtitle: '最近 runtime 事件。',
-        loadingSignals: '等待 runtime 信号...',
+        signalsSubtitle: '最近运行时事件。',
+        loadingSignals: '等待运行时信号...',
         statusRuntime: '运行时',
         statusRole: '角色',
         statusProvider: '模型',
         statusSurfaces: '入口',
         servicesRunning: '个服务运行中',
-        baseRole: 'Base',
+        baseRole: '基础',
         tableService: '服务',
         tableStatus: '状态',
         tableRole: '角色',
@@ -6346,7 +7745,7 @@ pageIssues: '任务跟踪',
         logs: '日志',
         noServices: '没有服务',
         nextConfigureProvider: '设置模型',
-        nextConfigureProviderMeta: '补齐 provider 凭证。',
+        nextConfigureProviderMeta: '补齐模型提供方凭证。',
         nextChooseRole: '选择角色',
         nextChooseRoleMeta: '选择工作身份。',
         nextStartSurface: '启动入口',
@@ -6355,12 +7754,12 @@ pageIssues: '任务跟踪',
         nextInspectLogsMeta: '检查最近输出。',
         nextReady: '已就绪',
         nextReadyMeta: '暂无动作。',
-        eventRuntimeUnreachable: 'Runtime 不可达',
+        eventRuntimeUnreachable: '运行时不可达',
         eventRuntimeUnreachableMeta: '本地 API 离线。',
         eventHeartbeat: 'API 心跳',
         eventHeartbeatMeta: '/api/status 已响应。',
         eventRoleLoaded: '角色已加载',
-        eventRoleLoadedMeta: 'Prompt 与工具已跟随身份。',
+        eventRoleLoadedMeta: '提示词与工具已跟随身份。',
         eventServiceRunning: '服务运行中',
         eventServiceWaiting: '服务等待启动',
         eventServiceError: '服务异常',
@@ -6371,7 +7770,7 @@ pageIssues: '任务跟踪',
         serviceFeishu: '飞书机器人',
         serviceWeixin: '微信机器人',
         servicePet: 'Pet 桌宠',
-        petLoadFailed: '无法加载 Chat',
+        petLoadFailed: '无法加载对话',
         petNoAssets: '没有可用对话通道',
         petSendFailed: '处理失败: ',
         toolTraceTitle: '工作轨迹',
@@ -6388,10 +7787,10 @@ pageIssues: '任务跟踪',
         toolResult: '结果',
         skillsLoadFailed: '无法加载',
         rolesLoadFailed: '无法加载角色',
-        noSkills: '暂无 Skills',
-        roleSkillsTitle: '角色 Skills',
+        noSkills: '暂无技能',
+        roleSkillsTitle: '角色技能',
         roleSkillsSubtitle: '当前角色专属能力',
-        runtimeSkillsTitle: 'Runtime Skills',
+        runtimeSkillsTitle: '运行时技能',
         runtimeSkillsSubtitle: '基础运行时与通用能力',
         noItemsPrefix: '暂无 ',
         tagRole: '角色',
@@ -6424,7 +7823,7 @@ pageIssues: '任务跟踪',
         delete: '删除',
         noRoles: '暂无角色',
         tagCurrent: '当前',
-        tagIndependentSkills: '独立 skills',
+        tagIndependentSkills: '独立技能',
         tagInheritBase: '继承基础',
         defaultRoleDesc: '默认运行角色',
         enabled: '已启用',
@@ -6442,13 +7841,13 @@ pageIssues: '任务跟踪',
         configFeishu: '飞书',
         configWeixin: '微信',
         dashboardTokenTitle: 'Dashboard API Token',
-        dashboardTokenLabel: '本浏览器 Token',
+        dashboardTokenLabel: '本浏览器令牌',
         dashboardTokenPlaceholder: '填入 XIAOBA_DASHBOARD_AUTH_TOKEN',
-        dashboardTokenSave: '保存 Token',
+        dashboardTokenSave: '保存令牌',
         dashboardTokenClear: '清除',
         dashboardTokenSaved: 'Token 已保存在本浏览器。',
-        dashboardTokenMissing: '本浏览器尚未保存 Token。',
-        dashboardAuthRequired: 'Dashboard Token 缺失或无效，请在配置页设置。',
+        dashboardTokenMissing: '本浏览器尚未保存令牌。',
+        dashboardAuthRequired: 'Dashboard 令牌缺失或无效，请在配置页设置。',
         policyTenantsTitle: '租户策略',
         policyEditorTitle: '策略编辑',
         policyTenantId: '租户 ID',
@@ -6464,6 +7863,11 @@ pageIssues: '任务跟踪',
         policyDeleted: '策略已删除。',
         policyTenantRequired: '请填写租户 ID。',
         policyInvalidJson: 'JSON 无效: ',
+        governanceIntro: '管理租户的工具边界，并核查由策略产生的授权决策。',
+        policyInherit: '继承默认策略',
+        policyAllowDecision: '允许',
+        policyDenyDecision: '拒绝',
+        policyAdvancedRules: '高级角色、用户与资源规则',
         auditTitle: '授权审计',
         auditTenantFilter: '租户',
         auditUserFilter: '用户',
@@ -6475,15 +7879,44 @@ auditPrev: '上一页',
 auditNext: '下一页',
 auditBackend: '后端',
 auditTotal: '总数',
+auditDecision: '决策',
+auditTool: '工具',
 auditPresetAny: '报表预设',
 auditResourceTypeFilter: '资源类型',
 auditResourceActionFilter: '动作',
 auditAnySensitivity: '全部敏感级别',
+sensitivityPublic: '公开',
+sensitivityInternal: '内部',
+sensitivitySensitive: '敏感',
+sensitivitySecret: '机密',
+decisionAllowed: '已允许',
+decisionDenied: '已拒绝',
 costExportCsv: '导出 CSV',
 costAnyEvent: '全部事件',
-costTotalTokens: '总 token',
+costActualProviderTokens: '实际模型提供方 Token',
+costPromptEstimate: '提示词预估 Token（不计费）',
+costProviderFilter: '模型提供方',
+costModelFilter: '模型',
+costRoleFilter: '角色',
+costEventsTitle: '事件',
+costActualTokens: '实际 Token',
+costPromptEstimateShort: '提示词预估',
+costProviderSummary: '提供方',
+costModelSummary: '模型',
+costEventSummary: '事件',
+costSavedSchemaSummary: '节省的工具定义',
+costSavedCharsSummary: '节省的证据字符',
+costProjected: '预计值',
+costThreshold: '阈值',
+costCalls: '调用',
+costTurns: '轮次',
+costAverage: '平均',
+costWarnings: '告警',
+costBlocks: '阻断',
+costCases: '用例',
+costTotalTokens: '总 Token',
 costEstimatedUsd: '预估成本',
-costSavedSchema: '节省工具 schema token',
+costSavedSchema: '节省的工具定义 Token',
 costSavedChars: '节省证据字符',
 costNoEvents: '暂无成本事件。',
 costBudgetPolicy: '预算策略',
@@ -6491,17 +7924,17 @@ costAlerts: '预算告警',
 costNoAlerts: '暂无预算告警。',
 costPresetAny: '报表预设',
 costReportPresets: '报表预设',
-costQualityReport: 'Skill 质量',
-costNoQualityRows: '暂无 Skill 质量数据。',
-costBusinessKpis: '业务 KPI',
+costQualityReport: '技能质量',
+costNoQualityRows: '暂无技能质量数据。',
+costBusinessKpis: '业务关键指标',
 costProviderCalls: '模型调用次数',
-costAvgTokens: '平均 token/调用',
+costAvgTokens: '平均 Token/调用',
 costBudgetBlocks: '预算阻断',
 costBudgetWarnings: '预算告警',
-costTopProvider: '最高 provider',
+costTopProvider: '最高使用量提供方',
 costTopModel: '最高模型',
 costTopRole: '最高同事',
-costTopSkill: '最高 Skill',
+costTopSkill: '最高使用量技能',
 issueCreate: '创建任务',
 issueTitle: '标题',
 issueType: '类型',
@@ -6510,11 +7943,11 @@ issueDescription: '描述',
 issueOpen: '进行中任务',
 issueStages: '阶段积木',
 issueTypes: '任务类型',
-issueDmPrompts: 'Agent 私聊提示',
+issueDmPrompts: '智能体私聊提示',
 issueList: '任务列表',
 issueFlow: '阶段流程',
 issueActivity: '活动流',
-issueWorkstations: 'Agent 工位',
+issueWorkstations: '智能体工位',
 issueStageBlocks: '阶段积木',
 issueTypeTemplates: '任务类型模板',
 issueSaveStages: '保存阶段',
@@ -6526,14 +7959,14 @@ issueClose: '关闭',
 issueComment: '评论',
 issueNoIssues: '暂无任务。',
 issueNoActivity: '暂无活动。',
-issueNoWorkstations: '暂无 Agent 工位。',
+issueNoWorkstations: '暂无智能体工位。',
         emptyOption: '(空)',
         getToken: '获取Token',
         saved: '已保存',
         saveFailed: '保存失败: ',
         storeRefresh: '刷新',
         storeRefreshing: '刷新中...',
-        noStoreSkills: '暂无可用 Skill',
+        noStoreSkills: '暂无可用技能',
         recommended: '推荐',
         installed: '已安装',
         categoryOther: '其他',
@@ -6549,11 +7982,121 @@ issueNoWorkstations: '暂无 Agent 工位。',
         tokenSavedHint: 'Token 已自动填入，请点击保存按钮',
         qrcodeExpired: '二维码已过期，请重新获取',
         justNow: '刚刚',
+        chatPlaceholder: '输入消息…',
+        send: '发送',
+        configTitle: '配置',
+        skillsTitle: '技能',
+        rolesTitle: '角色',
+        skillStoreTitle: '技能商店',
+        installGithubPlaceholder: '从 GitHub 仓库 URL 安装技能…',
+        activeRoleBase: '当前角色：基础角色',
+        roleMicroTask: '微型任务',
+        roleTaskBase: '同步运行时信号',
+        roleTaskBench: '回放一条基准轨迹',
+        roleTaskEngineer: '组装一份安全补丁',
+        roleTaskInspector: '检查证据链路',
+        roleTaskMemory: '索引持久事实',
+        roleTaskOps: '检查服务心跳',
+        roleTaskResearcher: '梳理源码上下文',
+        roleTaskReviewer: '验证验收证据',
+        roleTaskSecurity: '审查访问边界',
+        roleTaskDefault: '准备角色工作包',
+        executionRunDetail: '执行运行详情',
+        runIdPlaceholder: '运行 ID',
+        inspectRun: '查看运行',
+        approveGate: '批准关卡',
+        rejectGate: '拒绝关卡',
+        runDetailEmpty: '输入运行 ID 后，可查看审批、节点和验证器时间线。',
+        dagTitle: '受限 DAG',
+        dagValidate: '校验',
+        dagSaveTemplate: '保存模板',
+        dagRunTemplate: '运行模板',
+        dagTemplateId: '模板 ID（必须等于 dag.id）',
+        dagHint: '仅接受符合工作流条件的只读工具。含审批关卡的 DAG 必须先保存为模板，并在运行详情中批准或拒绝。',
+        p3ObservationTitle: 'P3 交接观察',
+        p3ObservationDesc: '记录 P3 决策关卡已确认的上下文缺失；不会创建任务记忆。',
+        p3EvidencePlaceholder: '证据引用',
+        p3ImpactPlaceholder: '已确认的交接或检索缺失及其影响',
+        p3Record: '记录观察',
+        p3DecisionProgress: 'P3 决策关卡进度',
+        p3DecisionDesc: '仅作建议参考；即使数值阈值已满足，检索与隐私审查仍需人工完成。',
+        p3KindHandoff: '交接缺少上下文',
+        p3KindRetrieval: '检索缺失',
+        p3KindDuplicate: '重复诊断',
+        p3KindReopened: '任务重开',
+        qualityCategoryAuthorizationDenied: '授权拒绝',
+        qualityCategoryInvalidInput: '输入无效',
+        qualityCategoryTimeout: '超时或不可用',
+        qualityCategoryExecutionFailure: '执行失败',
+        qualityCategoryUnknown: '未知',
+        qualitySeverityHigh: '高',
+        qualitySeverityWarning: '警告',
+        qualitySeverityInfo: '信息',
+        qualityRouteUnrouted: '未路由',
+        qualityRouteRouted: '已路由',
+        toolQualityFindings: '工具质量发现',
+        toolFilter: '工具',
+        tenantFilter: '租户',
+        categoryFilter: '类别',
+        severityFilter: '严重程度',
+        routeStateFilter: '路由状态',
+        filter: '筛选',
+        advisoryScorecards: '建议性质量评分卡',
+        advisoryScorecardsDesc: '只读聚合结果；不会重试工具，也不会修改参数、策略或证据。',
+        qualityNoFindings: '没有匹配当前筛选条件的工具质量发现。',
+        qualityNoScorecards: '没有匹配当前筛选条件的评分卡。',
+        qualityOpenIssue: '打开任务',
+        qualityCreateIssue: '创建任务',
+        qualityCopyEvidence: '复制证据引用',
+        qualityNoEvidence: '暂无证据引用。',
+        qualityAdvisory: '建议性',
+        qualitySuccess: '成功',
+        qualityAverage: '平均',
+        qualityUnresolvedHigh: '未解决高严重度',
+        qualityRepeatFailures: '重复失败',
+        qualityRouted: '已路由',
+        p3Findings: '发现数量',
+        p3Identities: '任务/会话身份数',
+        p3Days: '观察天数',
+        p3HandoffMisses: '交接/检索缺失',
+        p3DuplicateReopened: '重复诊断/重开案例',
+        p3Met: '已满足',
+        p3Observing: '观察中',
+        p3ManualReview: '数值阈值已满足；仍需人工完成检索与隐私审查。',
+        p3StillObserving: '仍在观察中；暂不引入任务记忆。',
+        p3ConfirmedObservations: '条已确认观察',
+        p3ManualRequirements: '人工要求',
+        decisionLookupTitle: '决策候选检索',
+        decisionLookupDesc: '仅查询本地任务跟踪事实引用；结果不会注入 Agent 会话。',
+        decisionLookupPlaceholder: '搜索已确认决策或交接上下文',
+        decisionLookupSearch: '检索候选',
+        decisionLookupEmpty: '没有匹配的决策候选。',
+        strategyDecisionsTitle: '建议性策略决策',
+        strategyDecisionsDesc: '已记录的工具 schema 选择；查看不会修改运行策略。',
+        strategyDecisionsEmpty: '当前筛选条件下没有策略决策记录。',
+        issueTitleRequired: '请输入任务标题。',
+        issueSelectBeforeObservation: '记录观察前请先选择一个任务。',
+        issueEvidenceImpactRequired: '证据引用和已确认影响均为必填项。',
+        issueObservationRecorded: '已记录 P3 观察。',
+        evidenceCopied: '已复制证据引用。请在已获授权的运行上下文中使用 inspect_evidence。',
+        runIdRequired: '请输入执行运行 ID。',
+        runLoading: '正在加载运行证据…',
+        runDetailFailed: '运行详情加载失败：',
+        runTimeline: '时间线',
+        runNoEvents: '暂无已投影的运行事件。',
+        runArtifacts: '回执产物',
+        runNone: '无',
+        runAudit: '回执审计',
+        runNoAudit: '暂无回执审计记录',
+        dagValidationFailed: 'DAG 校验失败：',
+        dagRunFailed: 'DAG 运行失败：',
+        dagTemplateSaveFailed: '模板保存失败：',
+        approvalDecisionFailed: '审批决定失败：',
       },
     };
     const dashboardLangKey = 'xiaoba.dashboard.lang.v2';
     let currentLang = localStorage.getItem(dashboardLangKey) || 'en';
-const pageTitles = { services:'pageRuntime', room:'pageRoom', pet:'pageChat', config:'pageConfig', skills:'pageSkills', 'skill-factory':'pageSkillFactory', issues:'pageIssues', roles:'pageRoles', store:'pageStore', governance:'pageGovernance', cost:'pageCost' };
+const pageTitles = { services:'pageRuntime', room:'pageRoom', command:'pageRoom', pet:'pageChat', config:'pageConfig', skills:'pageSkills', 'skill-factory':'pageSkillFactory', issues:'pageIssues', roles:'pageRoles', store:'pageStore', governance:'pageGovernance', cost:'pageCost' };
     let rolesState = { active: null, roles: [] };
     let skillsState = [];
     let latestStatus = null;
@@ -6564,9 +8107,11 @@ let auditState = { events: [], scannedFiles: 0, root: '', total: 0, limit: 100, 
 let auditPresetState = { presets: [] };
 let costState = { events: [], total: 0, limit: 100, offset: 0, aggregates: { totals: {} } };
 let costBudgetState = { path: '', exists: false, document: { schema_version: 1, defaults: {}, tenants: {}, models: {} }, alerts: [] };
-let costPresetState = { path: '', exists: false, presets: [], quality: { rows: [] }, kpis: { kpis: {} } };
-let issueState = { stages: [], types: [], issues: [], activity: [], workstations: [], selectedIssueId: '' };
+let costPresetState = { path: '', exists: false, presets: [], quality: { rows: [] }, kpis: { kpis: {} }, strategyDecisions: [] };
+let issueState = { stages: [], types: [], issues: [], activity: [], workstations: [], selectedIssueId: '', decisionCandidates: [], decisionCards: [] };
+let toolQualityState = { findings: [], total: 0, limit: 100, offset: 0, scorecards: [], p3Gate: null };
 let skillFactoryState = { registry: { total: 0, records: [] }, scorecards: [], releases: { skills: {} }, metrics: { aggregate: { total: 0 }, events: [] }, selectedSkill: '' };
+let commandCenterState = { room: null, runs: [] };
     let dashboardNavigationRequestId = 0;
     const petRoleStorageKey = 'xiaoba.pet.role';
     let selectedPetId = localStorage.getItem('xiaoba.pet.id') || '';
@@ -6575,17 +8120,11 @@ let skillFactoryState = { registry: { total: 0, records: [] }, scorecards: [], r
     let petBusy = false;
     let currentAssistantBubble = null;
     let petIdleTimer = null;
-    const dashboardTokenStorageKey = 'xiaoba.dashboard.apiToken';
+
+    let dashboardToken = '';
 
     function getDashboardToken() {
-      return localStorage.getItem(dashboardTokenStorageKey) || '';
-    }
-
-    function authUrl(url) {
-      const token = getDashboardToken().trim();
-      if (!token) return url;
-      const sep = url.includes('?') ? '&' : '?';
-      return url + sep + 'token=' + encodeURIComponent(token);
+      return dashboardToken;
     }
 
     async function apiFetch(url, options = {}) {
@@ -6601,6 +8140,50 @@ let skillFactoryState = { registry: { total: 0, records: [] }, scorecards: [], r
       return response;
     }
 
+    async function downloadCsv(url, filename) {
+      const response = await apiFetch(url);
+      if (!response.ok) throw new Error('CSV export failed');
+      const href = URL.createObjectURL(await response.blob());
+      const link = document.createElement('a');
+      link.href = href;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(href);
+    }
+
+    function openDashboardEventStream(url, onEvent, onError) {
+      let closed = false;
+      let controller = null;
+      const stream = { close() { closed = true; controller?.abort(); } };
+      const open = async () => {
+        controller = new AbortController();
+        try {
+          const response = await apiFetch(url, { signal: controller.signal });
+          if (!response.ok || !response.body) throw new Error('Event stream unavailable');
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = '';
+          while (!closed) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const parts = buffer.split('\n\n');
+            buffer = parts.pop() || '';
+            for (const part of parts) {
+              const line = part.split('\n').find(item => item.startsWith('data: '));
+              if (line) onEvent({ data: line.slice(6) });
+            }
+          }
+        } catch (error) {
+          if (!closed) onError?.(error);
+        }
+      };
+      void open();
+      return stream;
+    }
+
     function markDashboardTokenState(saved = Boolean(getDashboardToken().trim())) {
       const input = document.getElementById('dashboard-token-input');
       const state = document.getElementById('dashboard-token-state');
@@ -6611,14 +8194,13 @@ let skillFactoryState = { registry: { total: 0, records: [] }, scorecards: [], r
     function saveDashboardToken() {
       const input = document.getElementById('dashboard-token-input');
       const token = input ? input.value.trim() : '';
-      if (token) localStorage.setItem(dashboardTokenStorageKey, token);
-      else localStorage.removeItem(dashboardTokenStorageKey);
+      dashboardToken = token;
       markDashboardTokenState(Boolean(token));
 fetchStatus();fetchSkills();fetchSkillFactory();fetchRoles();fetchConfig();fetchStore();fetchPets();fetchRoom();fetchGovernance();fetchCostEvents();fetchCostBudgetPolicy();fetchCostAlerts();fetchCostPresets();fetchCostQualityReport();fetchCostBusinessKpis();
     }
 
     function clearDashboardToken() {
-      localStorage.removeItem(dashboardTokenStorageKey);
+      dashboardToken = '';
       markDashboardTokenState(false);
     }
 
@@ -6632,7 +8214,7 @@ fetchStatus();fetchSkills();fetchSkillFactory();fetchRoles();fetchConfig();fetch
     let petInputCompositionEndedAt = 0;
     const skillGroupCollapsed = { role: false, runtime: false };
     const roomGoalStorageKey = 'xiaoba.room.goal';
-    let roomState = { cwd: '', roles: [], agents: [], goal: localStorage.getItem(roomGoalStorageKey) || '' };
+    let roomState = { cwd: '', roles: [], agents: [], goal: '' };
     const ROOM_SEATS = [
       { x: 50, y: 83, agentY: 83, rot: 0, layer: 'front', z: 8, seatZ: 4, scale: 1 },
       { x: 24, y: 60, agentY: 60, rot: 74, layer: 'side', z: 8, seatZ: 4, scale: 0.96 },
@@ -6660,6 +8242,10 @@ fetchStatus();fetchSkills();fetchSkillFactory();fetchRoles();fetchConfig();fetch
       'inspector-cat': 'role-icons/inspector-cat.png',
       'engineer-cat': 'role-icons/engineer-cat.png',
       'reviewer-cat': 'role-icons/reviewer-cat.png',
+      'bench-cat': 'role-icons/bench-cat-alpha.png',
+      'memory-cat': 'role-icons/memory-cat-alpha.png',
+      'ops-cat': 'role-icons/ops-cat-alpha.png',
+      'security-cat': 'role-icons/security-cat-alpha.png',
     };
     const serviceLabelKeys = {
       feishu: 'serviceFeishu',
@@ -6694,7 +8280,7 @@ fetchStatus();fetchSkills();fetchSkillFactory();fetchRoles();fetchConfig();fetch
       const langToggle = document.getElementById('lang-toggle-btn');
       if (langToggle) {
         langToggle.textContent = currentLang === 'zh' ? '中 / EN' : 'EN / 中';
-        langToggle.title = currentLang === 'zh' ? 'Switch to English' : '切换到中文';
+        langToggle.title = currentLang === 'zh' ? '切换到 English' : 'Switch to Chinese';
       }
       const activePage = document.querySelector('.nav-item.active')?.dataset.page || 'services';
       const title = document.getElementById('topbar-title');
@@ -6717,26 +8303,46 @@ fetchStatus();fetchSkills();fetchSkillFactory();fetchRoles();fetchConfig();fetch
       renderGovernance();
       markDashboardTokenState();
       renderRoom();
+      renderIssueTracker();
+      renderToolQuality();
+      renderToolQualityScorecards();
+      renderP3Gate();
+      renderCostPresetSelect();
+      renderCostPresets();
+      renderCostBudgetPolicy();
+      renderCostAlerts();
+      renderCostQualityReport();
+      renderCostBusinessKpis();
+      renderCostCenter(false);
     }
 
     function switchPage(name) {
       document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => {
+        n.classList.remove('active');
+        n.removeAttribute('aria-current');
+      });
       const page = document.getElementById('page-'+name);
       if (page) page.classList.add('active');
       document.body.classList.toggle('chat-page-active', name === 'pet');
       document.querySelector('.page-content')?.classList.toggle('chat-page-active', name === 'pet');
       const nav = document.querySelector('.nav-item[data-page="'+name+'"]');
-      if (nav) nav.classList.add('active');
+      if (nav) {
+        nav.classList.add('active');
+        nav.setAttribute('aria-current', 'page');
+      }
       const title = document.getElementById('topbar-title');
       if (title) title.textContent = t(pageTitles[name] || 'pageRuntime');
       if (name === 'roles') fetchRoles();
       if (name === 'pet') fetchPets();
       if (name === 'room') renderRoom();
+      if (name === 'command') fetchCommandCenter();
 if (name === 'skill-factory') fetchSkillFactory();
 if (name === 'issues') fetchIssueTracker();
 if (name === 'governance') fetchGovernance();
 if (name === 'cost') { fetchCostEvents(); fetchCostBudgetPolicy(); fetchCostAlerts(); fetchCostPresets(); fetchCostQualityReport(); fetchCostBusinessKpis(); }
+      const announcer = document.getElementById('dashboard-announcer');
+      if (announcer) announcer.textContent = t(pageTitles[name] || 'pageRuntime');
     }
 
     function openService(name, url) {
@@ -6747,7 +8353,10 @@ if (name === 'cost') { fetchCostEvents(); fetchCostBudgetPolicy(); fetchCostAler
       if (url) window.open(url, '_blank');
     }
 
+    let dashboardNavigationPollInFlight = false;
     async function pollDashboardNavigation() {
+      if (dashboardNavigationPollInFlight || document.hidden) return;
+      dashboardNavigationPollInFlight = true;
       try {
         const res = await apiFetch(API+'/api/navigation/pending?since='+encodeURIComponent(String(dashboardNavigationRequestId)));
         if (!res.ok) return;
@@ -6755,7 +8364,9 @@ if (name === 'cost') { fetchCostEvents(); fetchCostBudgetPolicy(); fetchCostAler
         if (!data || !data.id || data.id <= dashboardNavigationRequestId) return;
         dashboardNavigationRequestId = data.id;
         if (data.page && pageTitles[data.page]) switchPage(data.page);
-      } catch (e) {}
+      } catch (e) {} finally {
+        dashboardNavigationPollInFlight = false;
+      }
     }
 
     function escapeHtml(value) {
@@ -6774,14 +8385,17 @@ if (name === 'cost') { fetchCostEvents(); fetchCostBudgetPolicy(); fetchCostAler
 
     async function fetchRoom() {
       try {
-        const [rolesRes, agentsRes] = await Promise.all([
+        const [rolesRes, agentsRes, stateRes] = await Promise.all([
           apiFetch(API+'/api/room/roles'),
           apiFetch(API+'/api/room/agents'),
+          apiFetch(API+'/api/room/state'),
         ]);
         const rolesData = await rolesRes.json();
         const agentsData = await agentsRes.json();
+        const persistedState = await stateRes.json();
         roomState.roles = Array.isArray(rolesData.roles) ? rolesData.roles : [];
-        roomState.cwd = roomState.cwd || rolesData.cwd || latestStatus?.cwd || '';
+        roomState.cwd = persistedState.workspace || roomState.cwd || rolesData.cwd || latestStatus?.cwd || '';
+        roomState.goal = persistedState.goal || '';
         roomState.agents = Array.isArray(agentsData.agents) ? agentsData.agents : [];
         renderRoom();
       } catch (e) {
@@ -6794,9 +8408,60 @@ if (name === 'cost') { fetchCostEvents(); fetchCostBudgetPolicy(); fetchCostAler
       fetchRoom();
     }
 
+    async function fetchCommandCenter() {
+      try {
+        const response = await apiFetch(API+'/api/room/command-center');
+        if (!response.ok) throw new Error('command center unavailable');
+        const data = await response.json();
+        commandCenterState.room = data.room || null;
+        commandCenterState.runs = Array.isArray(data.runs) ? data.runs : [];
+        renderCommandCenter();
+      } catch (e) {
+        const state = document.getElementById('command-room-state');
+        if (state) state.innerHTML = '<span class="config-saved">Unable to load command state.</span>';
+      }
+    }
+
+    async function createCommandMission() {
+      const input = document.getElementById('command-goal');
+      const goal = String(input?.value || '').trim();
+      if (!goal) { alert('Mission is required.'); return; }
+      const button = document.getElementById('command-create-btn');
+      if (button) button.disabled = true;
+      try {
+        const response = await apiFetch(API+'/api/room/command-center/tasks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ goal }) });
+        const data = await response.json();
+        if (!response.ok || data.error) throw new Error(data.error || 'mission creation failed');
+        commandCenterState.room = data.room;
+        commandCenterState.runs = [data.run, ...commandCenterState.runs.filter(run => run.runId !== data.run.runId)];
+        roomState.goal = data.room.goal || goal;
+        if (input) input.value = '';
+        renderCommandCenter();
+        renderRoom();
+      } catch (e) {
+        alert('Unable to create mission: '+e.message);
+      } finally {
+        if (button) button.disabled = false;
+      }
+    }
+
+    function renderCommandCenter() {
+      const room = commandCenterState.room;
+      const state = document.getElementById('command-room-state');
+      if (state) {
+        if (!room) state.innerHTML = '<div class="loading">Loading...</div>';
+        else state.innerHTML = '<div><strong>Goal:</strong> '+escapeHtml(room.goal || 'No mission yet')+'</div><div><strong>Workspace:</strong> '+escapeHtml(room.workspace || 'Not set')+'</div><div><strong>Recoverable agents:</strong> '+escapeHtml(String((room.agents || []).length))+'</div><div><strong>Snapshot:</strong> '+escapeHtml(formatAuditTime(room.updatedAt))+'</div>';
+      }
+      const runs = document.getElementById('command-runs');
+      if (runs) runs.innerHTML = commandCenterState.runs.length
+        ? commandCenterState.runs.map(run => '<div class="config-row"><div><strong>'+escapeHtml(run.title || run.runId)+'</strong><div class="config-label">'+escapeHtml(run.status || 'planned')+' · '+escapeHtml(formatAuditTime(run.updatedAt || run.createdAt))+'</div></div><span class="badge">'+escapeHtml(run.runId)+'</span></div>').join('')
+        : '<div class="config-saved">No persisted Room missions yet.</div>';
+    }
+
     function updateRoomWorkspace() {
       const repo = document.getElementById('room-repo');
       if (repo) roomState.cwd = repo.value;
+      void apiFetch(API+'/api/room/state', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ goal: roomState.goal, workspace: roomState.cwd }) });
     }
 
     async function createRoomAgent(roleName) {
@@ -6876,7 +8541,7 @@ if (name === 'cost') { fetchCostEvents(); fetchCostBudgetPolicy(); fetchCostAler
 
     function setRoomGoal(text) {
       roomState.goal = (text || '').trim();
-      localStorage.setItem(roomGoalStorageKey, roomState.goal);
+      void apiFetch(API+'/api/room/state', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ goal: roomState.goal, workspace: roomState.cwd }) });
       renderRoom();
     }
 
@@ -6939,18 +8604,16 @@ if (name === 'cost') { fetchCostEvents(); fetchCostBudgetPolicy(); fetchCostAler
     }
 
     function ensureRoomSubscription(agent) {
-      if (!window.EventSource || roomEventSources.has(agent.id)) return;
-      const source = new EventSource(authUrl(API+'/api/room/events?agentId='+encodeURIComponent(agent.id)+'&replay=1'));
-      roomEventSources.set(agent.id, source);
-      source.onmessage = event => {
+      if (roomEventSources.has(agent.id)) return;
+      const source = openDashboardEventStream(API+'/api/room/events?agentId='+encodeURIComponent(agent.id)+'&replay=1', event => {
         const latestAgent = roomState.agents.find(item => item.id === agent.id);
         if (!latestAgent) return;
         handleRoomEvent(latestAgent, JSON.parse(event.data));
-      };
-      source.onerror = () => {
+      }, () => {
         source.close();
         roomEventSources.delete(agent.id);
-      };
+      });
+      roomEventSources.set(agent.id, source);
     }
 
     function getRoomAgentLog(agentId) {
@@ -7681,8 +9344,10 @@ if (name === 'cost') { fetchCostEvents(); fetchCostBudgetPolicy(); fetchCostAler
 
     function renderRoleAvatar(role, size) {
       const src = getRoleAvatar(role);
+      const name = typeof role === 'string' ? role : (role && role.name) || 'base';
       const label = typeof role === 'string' ? role : (role && (role.displayName || role.name)) || 'Base';
-      return '<span class="role-avatar '+(size || '')+'"><img src="'+escapeHtml(src)+'" alt="'+escapeHtml(label)+' avatar" /></span>';
+      const safeName = String(name).replace(/[^a-z0-9-]/gi, '').toLowerCase() || 'base';
+      return '<span class="role-avatar '+(size || '')+' role-avatar-'+escapeHtml(safeName)+'"><img src="'+escapeHtml(src)+'" alt="'+escapeHtml(label)+' avatar" /></span>';
     }
 
     async function fetchStatus() {
@@ -7911,6 +9576,26 @@ if (name === 'cost') { fetchCostEvents(); fetchCostBudgetPolicy(); fetchCostAler
       if (heroPill) heroPill.innerHTML = html;
     }
 
+    const roleMicroTasks = {
+      base: { key: 'roleTaskBase', motion: 'pulse', glyph: '◌' },
+      'bench-cat': { key: 'roleTaskBench', motion: 'scan', glyph: '≡' },
+      'engineer-cat': { key: 'roleTaskEngineer', motion: 'assemble', glyph: '✦' },
+      'inspector-cat': { key: 'roleTaskInspector', motion: 'inspect', glyph: '⌕' },
+      'memory-cat': { key: 'roleTaskMemory', motion: 'stack', glyph: '▤' },
+      'ops-cat': { key: 'roleTaskOps', motion: 'orbit', glyph: '•' },
+      'researcher-cat': { key: 'roleTaskResearcher', motion: 'path', glyph: '⌁' },
+      'reviewer-cat': { key: 'roleTaskReviewer', motion: 'check', glyph: '✓' },
+      'security-cat': { key: 'roleTaskSecurity', motion: 'shield', glyph: '◇' },
+    };
+
+    function renderRoleMicroTask(roleName) {
+      const task = roleMicroTasks[roleName] || { key: 'roleTaskDefault', motion: 'pulse', glyph: '◌' };
+      return '<div class="role-micro-task" aria-label="'+escapeHtml(t('roleMicroTask')+': '+t(task.key))+'">'+
+        '<span class="role-micro-task-glyph '+escapeHtml(task.motion)+'" aria-hidden="true">'+escapeHtml(task.glyph)+'</span>'+
+        '<div class="role-micro-task-copy"><div class="role-micro-task-label">'+escapeHtml(t('roleMicroTask'))+'</div><div class="role-micro-task-title">'+escapeHtml(t(task.key))+'</div></div>'+ 
+      '</div>';
+    }
+
     function renderRoles(data) {
       const roles = data.roles || [];
       document.getElementById('role-count').textContent = roles.length;
@@ -7932,7 +9617,8 @@ if (name === 'cost') { fetchCostEvents(); fetchCostBudgetPolicy(); fetchCostAler
           '<div class="skill-tags">'+tags+'</div>'+
           (skillPreview ? '<div class="skill-tags">'+skillPreview+'</div>' : '')+
           (role.aliases&&role.aliases.length?'<div class="skill-files">Aliases: '+role.aliases.map(escapeHtml).join(', ')+'</div>':'')+
-          '<div class="skill-actions">'+(role.active?'<button class="btn" disabled>'+t('enabled')+'</button>':'<button class="btn btn-primary" onclick="activateRole(\''+escapeHtml(role.name)+'\')">'+t('enable')+'</button>')+'</div>'+
+          renderRoleMicroTask(role.name)+
+          '<div class="skill-actions">'+(role.active?'<button class="btn role-card-action is-current" disabled><span class="role-action-dot" aria-hidden="true"></span>'+t('enabled')+'</button>':'<button class="btn btn-primary role-card-action" onclick="activateRole(\''+escapeHtml(role.name)+'\')">'+t('enable')+'</button>')+'</div>'+
         '</div>';
       }).join('');
     }
@@ -7956,13 +9642,24 @@ if (name === 'cost') { fetchCostEvents(); fetchCostBudgetPolicy(); fetchCostAler
 
     async function svcAction(n,a) { try{await apiFetch(API+'/api/services/'+n+'/'+a,{method:'POST'});setTimeout(fetchStatus,500);}catch(e){alert(t('operationFailed')+e.message);} }
 
+    let logsReturnFocus = null;
     async function showLogs(n,l) {
+      logsReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       document.getElementById('logs-title').textContent=l+t('logsTitleSuffix');
       document.getElementById('logs-body').textContent=t('loading');
-      document.getElementById('logs-modal').classList.add('show');
+      const modal = document.getElementById('logs-modal');
+      modal.classList.add('show');
+      modal.setAttribute('aria-hidden', 'false');
+      modal.querySelector('.modal-close')?.focus();
       try{const r=await apiFetch(API+'/api/services/'+n+'/logs?lines=200');const logs=await r.json();document.getElementById('logs-body').textContent=logs.length?logs.join('\n'):t('noLogsYet');}catch(e){document.getElementById('logs-body').textContent=t('loadFailed');}
     }
-    function closeLogs(){document.getElementById('logs-modal').classList.remove('show');}
+    function closeLogs(){
+      const modal = document.getElementById('logs-modal');
+      modal.classList.remove('show');
+      modal.setAttribute('aria-hidden', 'true');
+      logsReturnFocus?.focus?.();
+      logsReturnFocus = null;
+    }
     async function toggleSkill(n,action){
       const mode = typeof action === 'string' ? action : (action ? 'disable' : 'enable');
       try{
@@ -8082,17 +9779,66 @@ if (name === 'cost') { fetchCostEvents(); fetchCostBudgetPolicy(); fetchCostAler
       return (skillFactoryState.scorecards||[]).find(card=>card.skillId===target)||null;
     }
 
+    async function fetchRunDetail(){
+      const runId=String(document.getElementById('run-detail-id')?.value||'').trim();
+      const output=document.getElementById('run-detail-output');
+      if(!runId){if(output)output.textContent=t('runIdRequired');return;}
+      if(output)output.textContent=t('runLoading');
+      try{
+        const response=await apiFetch(API+'/api/runs/'+encodeURIComponent(runId));
+        const data=await response.json();
+        if(!response.ok||data.error)throw new Error(data.error||response.status);
+        if(output)renderRunTimeline(output,data);
+      }catch(error){if(output)output.textContent=t('runDetailFailed')+(error?.message||error);}
+    }
+
+    function renderRunTimeline(output,data){
+      const run=data.run||{}; const events=(data.events||[]).filter(event=>/^(RUN_|NODE_|APPROVAL_|VERIFIER_)/.test(String(event.eventType||'')));
+      const receiptArtifacts=(run.artifactPaths||[]).filter(item=>String(item).replace(/\\/g,'/').includes('/execution-receipts/'));
+      const audit=(data.audit||[]).filter(item=>String(item.toolName||item.tool_name||'').includes('write_execution_receipt')).map(item=>({decision:item.decision||'unknown',status:item.status||item.outcome||'recorded'}));
+      const receiptVerifier=events.filter(event=>event.eventType==='VERIFIER_RESULT').map(event=>({decision:'verifier',status:event.payload?.status||'recorded'}));
+      const eventHtml=events.length?events.map(event=>'<div style="padding:8px 0;border-bottom:1px solid var(--border-color,#ddd)"><strong>'+escapeHtml(String(event.eventType))+'</strong> <span style="opacity:.65">'+escapeHtml(String(event.occurredAt||''))+'</span><br><span>'+escapeHtml(JSON.stringify(event.payload||{}))+'</span></div>').join(''):'<div class="loading">'+escapeHtml(t('runNoEvents'))+'</div>';
+      const artifactHtml=receiptArtifacts.length?receiptArtifacts.map(item=>'<li>'+escapeHtml(String(item))+'</li>').join(''):'<li>'+escapeHtml(t('runNone'))+'</li>';
+      const auditRows=[...audit,...receiptVerifier]; const auditHtml=auditRows.length?auditRows.map(item=>'<li>'+escapeHtml(String(item.decision))+' · '+escapeHtml(String(item.status))+'</li>').join(''):'<li>'+escapeHtml(t('runNoAudit'))+'</li>';
+      output.innerHTML='<div style="margin-bottom:10px"><strong>'+escapeHtml(String(run.title||run.runId||'Execution Run'))+'</strong> · '+escapeHtml(String(run.status||'unknown'))+'</div><div style="font-weight:600;margin:8px 0">'+escapeHtml(t('runTimeline'))+'</div>'+eventHtml+'<div style="font-weight:600;margin:12px 0 6px">'+escapeHtml(t('runArtifacts'))+'</div><ul style="margin:0;padding-left:18px">'+artifactHtml+'</ul><div style="font-weight:600;margin:12px 0 6px">'+escapeHtml(t('runAudit'))+'</div><ul style="margin:0;padding-left:18px">'+auditHtml+'</ul>';
+    }
+
+    function readDagDefinition(){return JSON.parse(String(document.getElementById('dag-definition-input')?.value||'{}'));}
+    async function validateDag(){
+      const out=document.getElementById('dag-result-output');
+      try{const r=await apiFetch(API+'/api/workflows/dags/validate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({dag:readDagDefinition()})});const d=await r.json();if(!r.ok||d.error)throw new Error(d.error||r.status);if(out)out.textContent=JSON.stringify(d,null,2);}catch(e){if(out)out.textContent=t('dagValidationFailed')+(e?.message||e);}
+    }
+    async function runDag(){
+      const out=document.getElementById('dag-result-output');
+      try{const r=await apiFetch(API+'/api/workflows/dags/runs',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({dag:readDagDefinition()})});const d=await r.json();if(!r.ok||d.error)throw new Error(d.error||r.status);if(out)out.textContent=JSON.stringify(d,null,2);const input=document.getElementById('run-detail-id');if(input)input.value=d.runId||'';}catch(e){if(out)out.textContent=t('dagRunFailed')+(e?.message||e);}
+    }
+    async function saveDagTemplate(){
+      const out=document.getElementById('dag-result-output');
+      try{const dag=readDagDefinition();const id=String(document.getElementById('dag-template-id')?.value||dag.id||'').trim();const r=await apiFetch(API+'/api/workflows/dags/templates/'+encodeURIComponent(id),{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({title:dag.title,dag})});const d=await r.json();if(!r.ok||d.error)throw new Error(d.error||r.status);if(out)out.textContent=JSON.stringify(d,null,2);}catch(e){if(out)out.textContent=t('dagTemplateSaveFailed')+(e?.message||e);}
+    }
+    async function runDagTemplate(){
+      const out=document.getElementById('dag-result-output');
+      try{const dag=readDagDefinition();const id=String(document.getElementById('dag-template-id')?.value||dag.id||'').trim();const r=await apiFetch(API+'/api/workflows/dags/templates/'+encodeURIComponent(id)+'/runs',{method:'POST'});const d=await r.json();if(!r.ok||d.error)throw new Error(d.error||r.status);if(out)out.textContent=JSON.stringify(d,null,2);const input=document.getElementById('run-detail-id');if(input)input.value=d.runId||'';}catch(e){if(out)out.textContent='Template run failed: '+(e?.message||e);}
+    }
+    async function decideRunApproval(decision){
+      const runId=String(document.getElementById('run-detail-id')?.value||'').trim(); const output=document.getElementById('run-detail-output');
+      if(!runId){if(output)output.textContent=t('runIdRequired');return;}
+      try{const r=await apiFetch(API+'/api/runs/'+encodeURIComponent(runId)+'/approval',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({decision,actorId:'dashboard-operator'})});const d=await r.json();if(!r.ok||d.error)throw new Error(d.error||r.status);if(output)output.textContent=JSON.stringify(d,null,2);}catch(e){if(output)output.textContent=t('approvalDecisionFailed')+(e?.message||e);}
+    }
+
     async function fetchIssueTracker(){
       try{
-        const r=await apiFetch(API+'/api/issues/tracker');
+        const [r, cardsResponse]=await Promise.all([apiFetch(API+'/api/issues/tracker'),apiFetch(API+'/api/issues/decision-cards')]);
         const data=await r.json();
+        const cardsData=await cardsResponse.json();
         if(!r.ok||data.error)throw new Error(data.error||r.status);
         const selected=issueState.selectedIssueId;
-        issueState={...issueState,...data,selectedIssueId:selected};
+        issueState={...issueState,...data,decisionCards:cardsResponse.ok&&Array.isArray(cardsData.cards)?cardsData.cards:[],selectedIssueId:selected};
         if(!issueState.issues.some(issue=>issue.id===issueState.selectedIssueId)){
           issueState.selectedIssueId=issueState.issues[0]?.id||'';
         }
         renderIssueTracker();
+        await fetchToolQuality();
       }catch(e){
         const list=document.getElementById('issue-list');
         if(list)list.innerHTML='<div class="loading">'+escapeHtml(t('loadFailed'))+'</div>';
@@ -8122,8 +9868,146 @@ if (name === 'cost') { fetchCostEvents(); fetchCostBudgetPolicy(); fetchCostAler
       if(typesEditor&&document.activeElement!==typesEditor)typesEditor.value=JSON.stringify(types,null,2);
       renderIssueList();
       renderIssueDetail();
+      renderDecisionCards();
       renderIssueActivity();
+      renderRoleHandoffs();
       renderIssueWorkstations();
+      renderDecisionCandidates();
+    }
+
+    async function fetchDecisionCandidates(){
+      const query=String(document.getElementById('decision-lookup-query')?.value||'').trim();
+      if(!query){issueState.decisionCandidates=[];renderDecisionCandidates();return;}
+      const panel=document.getElementById('decision-lookup-results');
+      try{
+        const r=await apiFetch(API+'/api/issues/decision-retrieval?query='+encodeURIComponent(query));
+        const data=await r.json();
+        if(!r.ok||data.error)throw new Error(data.error||r.status);
+        issueState.decisionCandidates=data.candidates||[];
+        renderDecisionCandidates();
+      }catch(e){
+        if(panel)panel.innerHTML='<div class="loading">'+escapeHtml(t('loadFailed'))+'</div>';
+      }
+    }
+
+    function renderDecisionCandidates(){
+      const panel=document.getElementById('decision-lookup-results');
+      if(!panel)return;
+      const candidates=issueState.decisionCandidates||[];
+      if(!candidates.length){panel.innerHTML='<div class="loading empty-state">'+escapeHtml(t('decisionLookupEmpty'))+'</div>';return;}
+      panel.innerHTML=candidates.map(item=>'<div class="tool-quality-item">'+
+        '<div class="tool-quality-head"><strong>'+escapeHtml(item.reference||'-')+'</strong><span class="tag '+(item.confirmed?'green':'gray')+'">'+escapeHtml(item.confirmed?'confirmed':'candidate')+'</span></div>'+
+        '<div class="issue-card-meta">'+escapeHtml(item.timestamp||'-')+(item.evidenceRef?' / '+escapeHtml(item.evidenceRef):'')+'</div>'+
+        '<div class="issue-card-meta">'+escapeHtml(item.summary||'')+'</div>'+
+      '</div>').join('');
+    }
+
+    async function fetchToolQuality(){
+      const params=new URLSearchParams();
+      const add=(key,id)=>{const value=String(document.getElementById(id)?.value||'').trim();if(value)params.set(key,value);};
+      add('toolName','tool-quality-tool-filter');
+      add('tenantId','tool-quality-tenant-filter');
+      add('category','tool-quality-category-filter');
+      add('severity','tool-quality-severity-filter');
+      add('routed','tool-quality-routed-filter');
+      try{
+        const r=await apiFetch(API+'/api/tool-quality/findings?'+params.toString());
+        const data=await r.json();
+        if(!r.ok||data.error)throw new Error(data.error||r.status);
+        toolQualityState={...toolQualityState,...data};
+        renderToolQuality();
+        await fetchToolQualityScorecards(params);
+        await fetchP3Gate();
+      }catch(e){
+        const panel=document.getElementById('tool-quality-findings');
+        if(panel)panel.innerHTML='<div class="loading">'+escapeHtml(t('loadFailed'))+'</div>';
+        setText('tool-quality-summary', t('loadFailed')+' '+(e.message||e));
+      }
+    }
+
+    function renderToolQuality(){
+      const panel=document.getElementById('tool-quality-findings');
+      const findings=toolQualityState.findings||[];
+      setText('tool-quality-count', formatNumber(toolQualityState.total||0));
+      setText('tool-quality-summary', `${formatNumber(toolQualityState.total||0)} ${t('p3Findings')} / ${formatNumber(findings.filter(item=>item.severity==='high').length)} ${t('qualityUnresolvedHigh')} / ${formatNumber(findings.filter(item=>item.issueId).length)} ${t('qualityRouted')}`);
+      if(!panel)return;
+      if(!findings.length){
+        panel.innerHTML='<div class="loading">'+escapeHtml(t('qualityNoFindings'))+'</div>';
+        return;
+      }
+      panel.innerHTML=findings.map(item=>{
+        const evidence=item.evidence?.ledgerRef||item.evidence?.rawRef||'';
+        const route=item.issueId
+          ? `<button class="btn" onclick="selectIssue('${escapeJs(item.issueId)}')">${escapeHtml(t('qualityOpenIssue'))}</button>`
+          : item.severity==='high'
+            ? `<button class="btn btn-primary" onclick="routeToolQualityFinding('${escapeJs(item.id)}')">${escapeHtml(t('qualityCreateIssue'))}</button>`
+            : '';
+        const evidenceAction=evidence?`<button class="btn" onclick="copyToolQualityEvidence('${escapeJs(item.id)}')">${escapeHtml(t('qualityCopyEvidence'))}</button>`:'';
+        return `<div class="tool-quality-item">
+          <div class="tool-quality-head"><strong>${escapeHtml(item.toolName||'-')}</strong><span class="tag ${item.severity==='high'?'red':item.severity==='warning'?'warm':'gray'}">${escapeHtml(item.severity||'info')}</span></div>
+          <div class="tool-quality-tags"><span class="tag gray">${escapeHtml(item.category||'unknown')}</span><span class="tag gray">${escapeHtml(item.outcome||'unknown')}</span>${item.errorCode?`<span class="tag gray">${escapeHtml(item.errorCode)}</span>`:''}</div>
+          <div class="issue-card-meta">${escapeHtml(item.identity?.tenantId||'local')} / ${escapeHtml(item.identity?.workspaceId||'-')} / ${escapeHtml(item.occurredAt||'')}</div>
+          ${evidence?`<div class="tool-quality-ref">${escapeHtml(evidence)}</div>`:'<div class="tool-quality-ref">'+escapeHtml(t('qualityNoEvidence'))+'</div>'}
+          <div class="tool-quality-actions" style="margin-top:10px">${route}${evidenceAction}</div>
+        </div>`;
+      }).join('');
+    }
+
+    async function fetchToolQualityScorecards(params){
+      try{
+        const scorecardParams=new URLSearchParams(params||'');
+        scorecardParams.delete('category');
+        scorecardParams.delete('severity');
+        scorecardParams.delete('routed');
+        const r=await apiFetch(API+'/api/tool-quality/scorecards?'+scorecardParams.toString());
+        const data=await r.json();
+        if(!r.ok||data.error)throw new Error(data.error||r.status);
+        toolQualityState.scorecards=data.scorecards||[];
+        renderToolQualityScorecards();
+      }catch(e){
+        const panel=document.getElementById('tool-quality-scorecards');
+        if(panel)panel.innerHTML='<div class="loading">'+escapeHtml(t('loadFailed'))+'</div>';
+      }
+    }
+
+    function renderToolQualityScorecards(){
+      const panel=document.getElementById('tool-quality-scorecards');
+      if(!panel)return;
+      const scorecards=toolQualityState.scorecards||[];
+      if(!scorecards.length){
+        panel.innerHTML='<div class="loading">'+escapeHtml(t('qualityNoScorecards'))+'</div>';
+        return;
+      }
+      panel.innerHTML=scorecards.map(card=>`<div class="tool-quality-item">
+        <div class="tool-quality-head"><strong>${escapeHtml(card.toolName||'-')}</strong><span class="tag gray">${escapeHtml(t('qualityAdvisory'))}</span></div>
+        <div class="issue-card-meta">${formatNumber(card.successes||0)}/${formatNumber(card.total||0)} ${escapeHtml(t('qualitySuccess'))} · ${escapeHtml(String(card.successRate||0))}% · ${escapeHtml(t('qualityAverage'))} ${formatNumber(card.averageDurationMs||0)} ms</div>
+        <div class="tool-quality-tags" style="margin-top:8px"><span class="tag ${card.unresolvedHighSeverity?'red':'gray'}">${formatNumber(card.unresolvedHighSeverity||0)} ${escapeHtml(t('qualityUnresolvedHigh'))}</span><span class="tag ${card.repeatFailures?'warm':'gray'}">${formatNumber(card.repeatFailures||0)} ${escapeHtml(t('qualityRepeatFailures'))}</span><span class="tag gray">${formatNumber(card.routedFindings||0)} ${escapeHtml(t('qualityRouted'))}</span></div>
+      </div>`).join('');
+    }
+
+    async function routeToolQualityFinding(findingId){
+      try{
+        const r=await apiFetch(API+'/api/tool-quality/findings/'+encodeURIComponent(findingId)+'/route',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
+        const data=await r.json();
+        if(!r.ok||data.error)throw new Error(data.error||r.status);
+        issueState.selectedIssueId=data.issue?.id||issueState.selectedIssueId;
+        setText('issue-action-state', t('qualityRouted')+' '+(data.issue?.id||'issue')+'.');
+        await fetchIssueTracker();
+      }catch(e){
+        setText('issue-action-state', t('saveFailed')+(e.message||e));
+      }
+    }
+
+    async function copyToolQualityEvidence(findingId){
+      const finding=(toolQualityState.findings||[]).find(item=>item.id===findingId);
+      const reference=finding?.evidence?.ledgerRef||finding?.evidence?.rawRef;
+      if(!reference)return;
+      try{
+        await navigator.clipboard?.writeText(reference);
+        setText('issue-action-state', t('evidenceCopied'));
+      }catch(e){
+        setText('issue-action-state', reference);
+      }
     }
 
     function renderIssueList(){
@@ -8143,6 +10027,32 @@ if (name === 'cost') { fetchCostEvents(); fetchCostBudgetPolicy(); fetchCostAler
           <div class="issue-card-meta">${escapeHtml(type?.name||issue.typeId)} / ${escapeHtml(stage?.name||issue.status)} / ${escapeHtml(issue.assigneeId||'-')}</div>
         </div>`;
       }).join('');
+    }
+
+    async function fetchP3Gate(){
+      try{
+        const r=await apiFetch(API+'/api/tool-quality/p3-gate');
+        const data=await r.json();
+        if(!r.ok||data.error)throw new Error(data.error||r.status);
+        toolQualityState.p3Gate=data;
+        renderP3Gate();
+      }catch(e){
+        const panel=document.getElementById('p3-gate-progress');
+        if(panel)panel.innerHTML='<div class="loading">'+escapeHtml(t('loadFailed'))+'</div>';
+      }
+    }
+
+    function renderP3Gate(){
+      const panel=document.getElementById('p3-gate-progress');
+      const gate=toolQualityState.p3Gate;
+      if(!panel||!gate)return;
+      const labels={findings:t('p3Findings'),identities:t('p3Identities'),days:t('p3Days'),handoffOrRetrievalMisses:t('p3HandoffMisses'),duplicateOrReopened:t('p3DuplicateReopened'),validatedDecisionCards:'Reviewer-validated decision cards'};
+      const cards=Object.entries(gate.criteria||{}).map(([key,value])=>{
+        const item=value||{};
+        return `<div class="tool-quality-item"><div class="tool-quality-head"><strong>${escapeHtml(labels[key]||key)}</strong><span class="tag ${item.met?'green':'warm'}">${escapeHtml(item.met?t('p3Met'):t('p3Observing'))}</span></div><div class="issue-card-meta">${formatNumber(item.current||0)} / ${formatNumber(item.required||0)}</div></div>`;
+      });
+      const state=gate.status==='manual_review_required'?t('p3ManualReview'):t('p3StillObserving');
+      panel.innerHTML=`<div class="tool-quality-item" style="grid-column:1 / -1"><div class="tool-quality-head"><strong>${escapeHtml(state)}</strong><span class="tag gray">${escapeHtml(gate.status||t('p3Observing'))}</span></div><div class="issue-card-meta">${formatNumber(gate.observations?.total||0)} ${escapeHtml(t('p3ConfirmedObservations'))}；${escapeHtml(t('p3ManualRequirements'))}：${escapeHtml((gate.manualRequirements||[]).join(', ')||'-')}</div></div>${cards.join('')}`;
     }
 
     function renderIssueDetail(){
@@ -8189,6 +10099,40 @@ if (name === 'cost') { fetchCostEvents(); fetchCostBudgetPolicy(); fetchCostAler
       </div>`).join('');
     }
 
+    function renderRoleHandoffs(){
+      const panel=document.getElementById('role-handoff-list');
+      if(!panel)return;
+      const selected=issueState.selectedIssueId;
+      const events=(issueState.activity||[]).filter(event=>event.issueId===selected&&event.type==='role_handoff');
+      if(!events.length){panel.innerHTML='<div class="loading empty-state">No cross-role deliveries recorded.</div>';return;}
+      panel.innerHTML=events.map(event=>{
+        const m=event.metadata||{};
+        return `<div class="tool-quality-item">
+          <div class="tool-quality-head"><strong>${escapeHtml(m.fromRole||'-')} → ${escapeHtml(m.toRole||'-')}</strong><span class="tag ${m.status==='reviewed'?'green':m.status==='returned'||m.status==='failed'?'red':'gray'}">${escapeHtml(m.status||'-')}</span></div>
+          <div class="issue-card-meta">${escapeHtml(event.timestamp||'')} / ${escapeHtml(m.messageId||'-')}${m.runId?' / '+escapeHtml(m.runId):''}</div>
+          <div class="issue-card-meta">${escapeHtml(event.message||'')}</div>
+          <div class="tool-quality-ref">${escapeHtml(m.evidenceRef||'-')}</div>
+          ${m.openRisk?`<div class="issue-card-meta">Risk: ${escapeHtml(m.openRisk)}</div>`:''}
+          <div class="tool-quality-tags"><span class="tag gray">review: ${escapeHtml(m.reviewerDecision||'pending')}</span></div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderDecisionCards(){
+      const selected=issueState.selectedIssueId;
+      const source=document.getElementById('decision-card-observation');
+      const observations=(issueState.activity||[]).filter(event=>event.issueId===selected&&event.type==='task_handoff_observation'&&event.metadata?.confirmed===true);
+      if(source&&document.activeElement!==source){
+        const current=source.value;
+        source.innerHTML='<option value="">Select a confirmed observation</option>'+observations.map(event=>'<option value="'+escapeHtml(event.id)+'">'+escapeHtml((event.metadata?.observationKind||'observation')+' · '+event.id)+'</option>').join('');
+        if(observations.some(event=>event.id===current))source.value=current;
+      }
+      const panel=document.getElementById('decision-card-list');
+      if(!panel)return;
+      const cards=(issueState.decisionCards||[]).filter(card=>card.issueId===selected);
+      panel.innerHTML=cards.length?cards.map(card=>'<div class="tool-quality-item"><div class="tool-quality-head"><strong>'+escapeHtml(card.reviewerVerdict||'pending')+'</strong><span class="tag gray">'+escapeHtml(card.id)+'</span></div><div class="issue-card-meta">'+escapeHtml(card.decisionSummary||'')+'</div><div class="tool-quality-ref">'+escapeHtml(card.evidenceRef||'-')+'</div></div>').join(''):'<div class="loading empty-state">No Reviewer-validated decision cards for this Issue.</div>';
+    }
+
     function renderIssueWorkstations(){
       const panel=document.getElementById('issue-workstations');
       if(!panel)return;
@@ -8228,7 +10172,7 @@ if (name === 'cost') { fetchCostEvents(); fetchCostBudgetPolicy(); fetchCostAler
       const assigneeKind=document.getElementById('issue-owner-kind')?.value||'human';
       const assigneeId=String(document.getElementById('issue-owner-id')?.value||'').trim();
       if(!title){
-        setText('issue-action-state', 'title required');
+        setText('issue-action-state', t('issueTitleRequired'));
         return;
       }
       try{
@@ -8276,6 +10220,58 @@ if (name === 'cost') { fetchCostEvents(); fetchCostBudgetPolicy(); fetchCostAler
       }catch(e){
         setText('issue-action-state', t('saveFailed')+(e.message||e));
       }
+    }
+
+    async function recordP3Observation(){
+      const issue=selectedIssue();
+      if(!issue){setText('issue-action-state',t('issueSelectBeforeObservation'));return;}
+      const kind=String(document.getElementById('p3-observation-kind')?.value||'');
+      const evidenceRef=String(document.getElementById('p3-observation-evidence')?.value||'').trim();
+      const message=String(document.getElementById('p3-observation-message')?.value||'').trim();
+      if(!evidenceRef||!message){setText('issue-action-state',t('issueEvidenceImpactRequired'));return;}
+      try{
+        const r=await apiFetch(API+'/api/issues/'+encodeURIComponent(issue.id)+'/handoff-observations',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({kind,evidenceRef,message,actorId:'dashboard'})});
+        const data=await r.json();
+        if(!r.ok||data.error)throw new Error(data.error||r.status);
+        document.getElementById('p3-observation-evidence').value='';
+        document.getElementById('p3-observation-message').value='';
+        setText('issue-action-state',t('issueObservationRecorded'));
+        await fetchIssueTracker();
+      }catch(e){
+        setText('issue-action-state',t('saveFailed')+(e.message||e));
+      }
+    }
+
+    async function recordDecisionCard(){
+      const issue=selectedIssue();
+      if(!issue){setText('issue-action-state','Select an Issue first.');return;}
+      const value=id=>String(document.getElementById(id)?.value||'').trim();
+      const body={sourceObservationId:value('decision-card-observation'),evidenceRef:value('decision-card-evidence'),query:value('decision-card-query'),decisionSummary:value('decision-card-summary'),baselineOutcome:value('decision-card-baseline'),cardAssistedOutcome:value('decision-card-assisted'),reviewerVerdict:value('decision-card-verdict'),reviewerId:'reviewer-cat'};
+      if(!body.sourceObservationId||!body.evidenceRef||!body.query||!body.decisionSummary||!body.baselineOutcome||!body.cardAssistedOutcome){setText('issue-action-state','Confirmed observation, evidence, question, decision, baseline, and assisted outcome are required.');return;}
+      try{
+        const r=await apiFetch(API+'/api/issues/'+encodeURIComponent(issue.id)+'/decision-cards',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+        const data=await r.json();
+        if(!r.ok||data.error)throw new Error(data.error||r.status);
+        ['decision-card-evidence','decision-card-query','decision-card-summary','decision-card-baseline','decision-card-assisted'].forEach(id=>{const input=document.getElementById(id);if(input)input.value='';});
+        setText('issue-action-state','Decision-card validation recorded; task memory remains disabled.');
+        await fetchIssueTracker();
+      }catch(e){setText('issue-action-state',t('saveFailed')+(e.message||e));}
+    }
+
+    async function recordRoleHandoff(){
+      const issue=selectedIssue();
+      if(!issue){setText('issue-action-state','Select an Issue first.');return;}
+      const value=id=>String(document.getElementById(id)?.value||'').trim();
+      const body={fromRole:value('handoff-from-role'),toRole:value('handoff-to-role'),messageId:value('handoff-message-id'),runId:value('handoff-run-id'),evidenceRef:value('handoff-evidence-ref'),status:value('handoff-status'),reviewerDecision:value('handoff-decision'),summary:value('handoff-summary'),openRisk:value('handoff-open-risk')};
+      if(!body.fromRole||!body.toRole||!body.messageId||!body.evidenceRef||!body.summary){setText('issue-action-state','Roles, messageId, evidence and summary are required.');return;}
+      try{
+        const r=await apiFetch(API+'/api/issues/'+encodeURIComponent(issue.id)+'/handoffs',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+        const data=await r.json();
+        if(!r.ok||data.error)throw new Error(data.error||r.status);
+        ['handoff-message-id','handoff-run-id','handoff-evidence-ref','handoff-summary','handoff-open-risk'].forEach(id=>{document.getElementById(id).value='';});
+        setText('issue-action-state','Cross-role delivery recorded.');
+        await fetchIssueTracker();
+      }catch(e){setText('issue-action-state',t('saveFailed')+(e.message||e));}
     }
 
     async function saveIssueStages(){
@@ -8486,10 +10482,10 @@ if (name === 'cost') { fetchCostEvents(); fetchCostBudgetPolicy(); fetchCostAler
       const g=document.getElementById('store-grid');
       g.classList.toggle('is-empty', !items.length);
       if(!items.length){g.innerHTML='<div class="loading empty-state">'+t('noStoreSkills')+'</div>';return;}
-      g.innerHTML=items.map(i=>'<div class="skill-card"><div class="skill-name">'+i.name+(i.recommended?' <span class="tag recommended">'+t('recommended')+'</span>':'')+(i.installed?' <span class="tag installed-tag">'+t('installed')+'</span>':'')+'</div><div class="skill-desc">'+(i.description||'')+'</div><div class="skill-meta"><span class="tag">'+(i.category||t('categoryOther'))+'</span></div><div class="skill-actions">'+(i.installed?'<button class="btn" disabled>'+t('installed')+'</button>':'<button class="btn btn-primary" onclick="installSkill(\''+i.name+'\',\''+i.repo+'\',\''+(i.dir||'')+'\')">'+t('install')+'</button>')+'</div></div>').join('');
+      g.innerHTML=items.map(i=>'<div class="skill-card"><div class="skill-name">'+escapeHtml(i.name)+(i.recommended?' <span class="tag recommended">'+t('recommended')+'</span>':'')+(i.installed?' <span class="tag installed-tag">'+t('installed')+'</span>':'')+'</div><div class="skill-desc">'+escapeHtml(i.description||'')+'</div><div class="skill-meta"><span class="tag">'+escapeHtml(i.category||t('categoryOther'))+'</span></div><div class="skill-actions">'+(i.installed?'<button class="btn" disabled>'+t('installed')+'</button>':'<button class="btn btn-primary install-store-skill" data-name="'+escapeHtml(i.name)+'" data-repo="'+escapeHtml(i.repo)+'" data-dir="'+escapeHtml(i.dir||'')+'">'+t('install')+'</button>')+'</div></div>').join('');
+      g.querySelectorAll('.install-store-skill').forEach(btn=>btn.addEventListener('click',()=>installSkill(btn.dataset.name,btn.dataset.repo,btn.dataset.dir,btn)));
     }
-    async function installSkill(n,r,d){
-      const btn=event.target;
+    async function installSkill(n,r,d,btn){
       btn.disabled=true;
       btn.textContent=t('installing');
       try{
@@ -8713,7 +10709,7 @@ if (name === 'cost') { fetchCostEvents(); fetchCostBudgetPolicy(); fetchCostAler
     function exportPolicyAuditCsv(){
       const params=buildAuditParams(0);
       params.set('format','csv');
-      window.open(authUrl(API+'/api/policies/tools/audit/events?'+params.toString()), '_blank');
+      downloadCsv(API+'/api/policies/tools/audit/events?'+params.toString(), 'xiaoba-tool-audit.csv');
     }
 
     function renderPolicyAudit(){
@@ -8725,12 +10721,12 @@ if (name === 'cost') { fetchCostEvents(); fetchCostBudgetPolicy(); fetchCostAler
         const agg=auditState.aggregates||{};
         summary.textContent=t('auditBackend')+': '+(auditState.backend||'jsonl')+
           ' | '+t('auditTotal')+': '+(auditState.total||events.length)+
-          ' | decision: '+formatAggregate(agg.byDecision)+
-          ' | tool: '+formatAggregate(agg.byTool);
+          ' | '+t('auditDecision')+': '+formatAggregate(agg.byDecision)+
+          ' | '+t('auditTool')+': '+formatAggregate(agg.byTool);
       }
       if(!events.length){table.innerHTML='<div class="loading empty-state">'+escapeHtml(t('auditNoEvents'))+'</div>';return;}
       table.innerHTML=events.map(event=>{
-        const decisionTag=event.decision==='denied'?'<span class="tag red">denied</span>':'<span class="tag green">allowed</span>';
+        const decisionTag=event.decision==='denied'?'<span class="tag red">'+escapeHtml(t('decisionDenied'))+'</span>':'<span class="tag green">'+escapeHtml(t('decisionAllowed'))+'</span>';
         return '<div class="audit-row">'+
           '<div><strong>'+escapeHtml(formatAuditTime(event.timestamp))+'</strong><span>'+escapeHtml(event.sessionType||'')+' / '+escapeHtml(event.turnId||'')+'</span></div>'+
           '<div><strong>'+decisionTag+'</strong><span>'+escapeHtml(event.risk||'-')+'</span></div>'+
@@ -8924,10 +10920,37 @@ if (name === 'cost') { fetchCostEvents(); fetchCostBudgetPolicy(); fetchCostAler
       }
     }
 
+    async function fetchStrategyDecisions(){
+      const panel=document.getElementById('cost-strategy-decisions');
+      try{
+        const params=buildCostParams(0);
+        params.delete('eventType');
+        const r=await apiFetch(API+'/api/cost/strategy-decisions?'+params.toString());
+        const data=await r.json();
+        if(!r.ok||data.error)throw new Error(data.error||r.status);
+        costPresetState.strategyDecisions=data.decisions||[];
+        renderStrategyDecisions();
+      }catch(e){
+        if(panel)panel.innerHTML='<div class="loading">'+escapeHtml(t('loadFailed'))+'</div>';
+      }
+    }
+
+    function renderStrategyDecisions(){
+      const panel=document.getElementById('cost-strategy-decisions');
+      if(!panel)return;
+      const decisions=costPresetState.strategyDecisions||[];
+      if(!decisions.length){panel.innerHTML='<div class="loading empty-state">'+escapeHtml(t('strategyDecisionsEmpty'))+'</div>';return;}
+      panel.innerHTML=decisions.map(item=>'<div class="tool-quality-item">'+
+        '<div class="tool-quality-head"><strong>'+escapeHtml(item.selectionReason||'unknown')+'</strong><span class="tag gray">'+escapeHtml(item.selectionMode||'unknown')+'</span></div>'+
+        '<div class="tool-quality-tags"><span class="tag gray">'+formatNumber(item.selectedToolCount||0)+'/'+formatNumber(item.fullToolCount||0)+' tools</span><span class="tag green">'+formatNumber(item.savedToolDefinitionTokens||0)+' tokens saved</span></div>'+
+        '<div class="issue-card-meta">'+escapeHtml(item.roleName||'-')+' / '+escapeHtml(item.skillName||'-')+' / '+escapeHtml(formatAuditTime(item.timestamp))+'</div>'+
+      '</div>').join('');
+    }
+
     function exportCostCsv(){
       const params=buildCostParams(0);
       params.set('format','csv');
-      window.open(authUrl(API+'/api/cost/events?'+params.toString()), '_blank');
+      downloadCsv(API+'/api/cost/events?'+params.toString(), 'xiaoba-cost-events.csv');
     }
 
     function renderCostBudgetPolicy(){
@@ -8955,7 +10978,7 @@ if (name === 'cost') { fetchCostEvents(); fetchCostBudgetPolicy(); fetchCostAler
             '<span class="tag">'+escapeHtml(event.userId||event.roleName||'-')+'</span>'+
             '<span class="tag">'+escapeHtml(decision.code||'-')+'</span>'+
           '</div>'+
-          '<div class="factory-path">projected '+escapeHtml(String(decision.projected??'-'))+' / threshold '+escapeHtml(String(decision.threshold??'-'))+'</div>'+
+          '<div class="factory-path">'+escapeHtml(t('costProjected'))+' '+escapeHtml(String(decision.projected??'-'))+' / '+escapeHtml(t('costThreshold'))+' '+escapeHtml(String(decision.threshold??'-'))+'</div>'+ 
         '</div>';
       }).join('');
     }
@@ -8974,9 +10997,9 @@ if (name === 'cost') { fetchCostEvents(); fetchCostBudgetPolicy(); fetchCostAler
           '<div class="factory-meta-row">'+
             '<span class="tag">'+escapeHtml(row.provider||'-')+'</span>'+
             '<span class="tag">'+escapeHtml(row.model||'-')+'</span>'+
-            '<span class="tag">'+formatNumber(row.totalTokens||0)+' tokens</span>'+
+            '<span class="tag">'+formatNumber(row.totalTokens||0)+' '+escapeHtml(t('costActualTokens'))+'</span>'+ 
           '</div>'+
-          '<div class="factory-path">calls '+formatNumber(row.providerCalls||0)+' / turns '+formatNumber(row.turnCount||0)+' / avg '+formatNumber(row.avgTokensPerProviderCall||0)+' / warn '+formatNumber(row.budgetWarnings||0)+' / block '+formatNumber(row.budgetBlocks||0)+'</div>'+
+          '<div class="factory-path">'+escapeHtml(t('costCalls'))+' '+formatNumber(row.providerCalls||0)+' / '+escapeHtml(t('costTurns'))+' '+formatNumber(row.turnCount||0)+' / '+escapeHtml(t('costAverage'))+' '+formatNumber(row.avgTokensPerProviderCall||0)+' / '+escapeHtml(t('costWarnings'))+' '+formatNumber(row.budgetWarnings||0)+' / '+escapeHtml(t('costBlocks'))+' '+formatNumber(row.budgetBlocks||0)+'</div>'+ 
         '</div>'
       ).join('');
     }
@@ -9008,20 +11031,21 @@ if (name === 'cost') { fetchCostEvents(); fetchCostBudgetPolicy(); fetchCostAler
       ).join('');
     }
 
-    function renderCostCenter(){
+    function renderCostCenter(refreshReports=true){
       const events=costState.events||[];
       const totals=costState.aggregates?.totals||{};
       setText('cost-total-events', String(costState.total||events.length));
-      setText('cost-total-tokens', formatNumber(totals.totalTokens||0));
+      setText('cost-total-tokens', formatNumber(totals.actualProviderTokens||0));
+      setText('cost-prompt-estimate', formatNumber(totals.estimatedPromptTokens||0));
       setText('cost-estimated-usd', '$'+Number(totals.estimatedCostUsd||0).toFixed(4));
       setText('cost-saved-schema', formatNumber(totals.savedToolDefinitionTokens||0));
       setText('cost-saved-chars', formatNumber(totals.savedChars||0));
       const summary=document.getElementById('cost-summary');
       if(summary){
         summary.textContent=t('auditBackend')+': '+(costState.backend||'jsonl')+
-          ' | provider: '+formatAggregate(costState.aggregates?.byProvider)+
-          ' | model: '+formatAggregate(costState.aggregates?.byModel)+
-          ' | event: '+formatAggregate(costState.aggregates?.byEventType);
+          ' | '+t('costProviderSummary')+': '+formatAggregate(costState.aggregates?.byProvider)+
+          ' | '+t('costModelSummary')+': '+formatAggregate(costState.aggregates?.byModel)+
+          ' | '+t('costEventSummary')+': '+formatAggregate(costState.aggregates?.byEventType);
       }
       const table=document.getElementById('cost-events');
       if(!table)return;
@@ -9030,13 +11054,16 @@ if (name === 'cost') { fetchCostEvents(); fetchCostBudgetPolicy(); fetchCostAler
         '<div class="audit-row">'+
           '<div><strong>'+escapeHtml(formatAuditTime(event.timestamp))+'</strong><span>'+escapeHtml(event.eventType||'-')+'</span></div>'+
           '<div><strong>'+escapeHtml(event.provider||'-')+'</strong><span>'+escapeHtml(event.model||'-')+'</span></div>'+
-          '<div><strong>'+formatNumber(event.totalTokens||event.estimatedPromptTokens||0)+'</strong><span>tokens</span></div>'+
+          '<div><strong>'+formatNumber(event.eventType==='provider_usage'?event.totalTokens||0:event.estimatedPromptTokens||0)+'</strong><span>'+escapeHtml(event.eventType==='provider_usage'?t('costActualTokens'):t('costPromptEstimateShort'))+'</span></div>'+ 
           '<div><strong>'+escapeHtml(event.tenantId||'local')+'</strong><span>'+escapeHtml(event.userId||event.roleName||'-')+'</span></div>'+
-          '<div class="audit-reason"><strong>$'+Number(event.estimatedCostUsd||0).toFixed(6)+'</strong><span>saved schema '+formatNumber(event.savedToolDefinitionTokens||0)+' / saved chars '+formatNumber(event.savedChars||0)+'</span></div>'+
+          '<div class="audit-reason"><strong>$'+Number(event.estimatedCostUsd||0).toFixed(6)+'</strong><span>'+escapeHtml(t('costSavedSchemaSummary'))+' '+formatNumber(event.savedToolDefinitionTokens||0)+' / '+escapeHtml(t('costSavedCharsSummary'))+' '+formatNumber(event.savedChars||0)+'</span></div>'+ 
         '</div>'
       ).join('');
-      fetchCostAlerts();
-      fetchCostBusinessKpis();
+      if(refreshReports){
+        fetchCostAlerts();
+        fetchCostBusinessKpis();
+        fetchStrategyDecisions();
+      }
     }
 
     function setText(id,value){
@@ -9060,9 +11087,13 @@ if (name === 'cost') { fetchCostEvents(); fetchCostBudgetPolicy(); fetchCostAler
         const r=await apiFetch(API+'/api/weixin/qrcode');
         const d=await r.json();
         if(d.qrcode){
+          logsReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
           document.getElementById('logs-title').textContent=t('weixinQrTitle');
           document.getElementById('logs-body').innerHTML='<div style="text-align:center;padding:20px"><p style="margin-bottom:16px;color:var(--text)">'+t('weixinQrInstruction')+'</p><a href="'+d.qrcode_img_content+'" target="_blank" style="display:inline-block;padding:12px 20px;background:var(--accent-gradient);color:white;text-decoration:none;border-radius:12px;font-weight:700">'+t('openQr')+'</a><p style="margin-top:16px;font-size:12px;color:var(--text3)">'+t('waitingScan')+'</p></div>';
-          document.getElementById('logs-modal').classList.add('show');
+          const modal = document.getElementById('logs-modal');
+          modal.classList.add('show');
+          modal.setAttribute('aria-hidden', 'false');
+          modal.querySelector('.modal-close')?.focus();
           if(weixinPollInterval)clearInterval(weixinPollInterval);
           weixinPollInterval=setInterval(()=>checkWeixinStatus(d.qrcode),2000);
         }
@@ -9076,7 +11107,7 @@ if (name === 'cost') { fetchCostEvents(); fetchCostBudgetPolicy(); fetchCostAler
           clearInterval(weixinPollInterval);
           document.querySelector('[data-key="WEIXIN_TOKEN"]').value=d.bot_token;
           document.getElementById('logs-body').innerHTML='<div style="text-align:center;padding:20px;color:var(--green)"><p style="font-size:18px;font-weight:700;margin-bottom:12px">'+t('authSuccess')+'</p><p>'+t('tokenSavedHint')+'</p></div>';
-          setTimeout(()=>document.getElementById('logs-modal').classList.remove('show'),2000);
+          setTimeout(()=>closeLogs(),2000);
         }else if(d.status==='expired'){
           clearInterval(weixinPollInterval);
           document.getElementById('logs-body').innerHTML='<div style="text-align:center;padding:20px;color:var(--red)">'+t('qrcodeExpired')+'</div>';
@@ -9085,14 +11116,32 @@ if (name === 'cost') { fetchCostEvents(); fetchCostBudgetPolicy(); fetchCostAler
     }
 
     // Init
+    document.querySelectorAll('.sidebar-nav .nav-item').forEach(item => {
+      item.setAttribute('role', 'button');
+      item.setAttribute('tabindex', '0');
+      if (item.classList.contains('active')) item.setAttribute('aria-current', 'page');
+      item.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        item.click();
+      });
+    });
     applyLanguage();
     markDashboardTokenState();
-    fetchStatus();fetchSkills();fetchSkillFactory();fetchIssueTracker();fetchRoles();fetchConfig();fetchStore();fetchPets();fetchRoom();fetchGovernance();
+    fetchStatus();fetchSkills();fetchSkillFactory();fetchIssueTracker();fetchRoles();fetchConfig();fetchStore();fetchPets();fetchRoom();fetchCommandCenter();fetchGovernance();
     const initialPage = new URLSearchParams(location.search).get('page');
     if (initialPage && pageTitles[initialPage]) switchPage(initialPage);
     pollDashboardNavigation();
-    setInterval(fetchStatus,5000);setInterval(fetchSkills,30000);
-    setInterval(pollDashboardNavigation,1000);
+    const dashboardIntervals = [
+      setInterval(() => { if (!document.hidden) fetchStatus(); }, 5000),
+      setInterval(() => { if (!document.hidden) fetchSkills(); }, 30000),
+      setInterval(pollDashboardNavigation, 1000),
+    ];
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      fetchStatus();
+      pollDashboardNavigation();
+    });
     const petInputEl = document.getElementById('pet-input');
     petInputEl?.addEventListener('focus',focusPetInput);
     petInputEl?.addEventListener('blur',blurPetInputIfEmpty);

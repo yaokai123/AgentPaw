@@ -12,6 +12,7 @@ In scope:
 
 - Session logs under `logs/sessions/**/*.jsonl`.
 - Durable session and chat state under `data/sessions/**` and `data/chat/**`.
+- Dashboard Room recovery snapshot under `data/dashboard-room/snapshot.json` and planned Room runs under `data/execution-runs/runs.json` when the local backend is selected.
 - Production state backend contract through `XIAOBA_STATE_BACKEND`, `XIAOBA_REDIS_URL`, Redis key prefix, MySQL DSN settings, and structured log export flags.
 - Role/runtime work assets under `data/engineer-tasks/**`, `data/reviewer-runs/**`, `data/codex-jobs/**`, and related `data/**` areas.
 - Memory archive under `memory/**`.
@@ -27,7 +28,7 @@ Out of scope:
 
 ## Current Architecture
 
-The current evidence layer has session JSONL, Dashboard/Pet history, memory archives, output artifacts, release reports, P4 stability reports, Redis-backed durable sessions/tasks, MySQL memory/evidence/audit sinks, and four-layer tool evidence through `EvidenceStore`. Filesystem remains the local default; Redis/MySQL adapters support multi-instance state, durable queues, task ownership, shared evidence references, identity-aware read guards for session restore, task load/list, and evidence raw/ledger retrieval, plus MySQL-backed tool authorization audit search. Runtime identity now starts at maintained session-producing surfaces, flows through `AgentSession`, and reaches durable session metadata, TaskStore metadata, MySQL long-term memory rows, structured MySQL evidence rows, task-evidence object metadata columns, and tool authorization audit rows. Unsupported backend names fail `ops:health`, contract smoke scans local evidence for schema/privacy regressions, and the P4 synthetic soak lane verifies multi-tenant cost/budget/evidence/alert evidence without real provider calls.
+The current evidence layer has session JSONL, Dashboard/Pet history, memory archives, output artifacts, release reports, P4 stability reports, Redis-backed durable sessions/tasks, MySQL memory/evidence/audit sinks, and four-layer tool evidence through `EvidenceStore`. Filesystem remains the local default; Redis/MySQL adapters support multi-instance state, durable queues, task ownership, shared evidence references, identity-aware read guards for session restore, task load/list, and evidence raw/ledger retrieval, plus MySQL-backed tool authorization audit search. Dashboard additionally exposes a local Issue Tracker decision-candidate lookup that ranks issue and confirmed handoff-observation facts for operator review only; it never injects model context or bypasses the P3 gate. Runtime identity now starts at maintained session-producing surfaces, flows through `AgentSession`, and reaches durable session metadata, TaskStore metadata, MySQL long-term memory rows, structured MySQL evidence rows, task-evidence object metadata columns, and tool authorization audit rows. Unsupported backend names fail `ops:health`, contract smoke scans local evidence for schema/privacy regressions, and the P4 synthetic soak lane verifies multi-tenant cost/budget/evidence/alert evidence without real provider calls.
 
 ```mermaid
 flowchart LR
@@ -167,6 +168,8 @@ flowchart LR
 
 ## Target Architecture
 
+The target evidence model groups otherwise separate session, tool, cost, artifact, Issue, and quality facts under a stable `runId`. A run reference is an index and authorization dimension; it does not duplicate raw tool payloads. Execution runs and restricted DAG templates use migration-managed MySQL repositories (`xiaoba_execution_runs`, `xiaoba_restricted_dag_templates`) when `XIAOBA_STATE_BACKEND=mysql|hybrid`; local JSON is the development fallback only.
+
 The target is a layered state model: durable session, raw evidence, working trace ledger, provider transcript reference, task canvas, and artifacts/evidence. Each part should have a stable schema, privacy boundary, replay entrypoint, and deployable storage backend. Local files remain the default for CLI/desktop, while production requires asynchronous Redis-backed durable sessions, a per-session distributed lease, idempotent inbound-message handling, version-protected writes, and migration-managed database persistence before a multi-instance runtime starts.
 
 ```mermaid
@@ -300,13 +303,38 @@ flowchart LR
 - Working trace: structured runtime events used for debugging, replay, and issue routing.
 - Raw evidence store: redacted tool outputs and content blocks written outside the provider transcript under `data/evidence/tool-results/**`.
 - Tool-call ledger: JSONL summaries that record timestamp, node id, operation summary, status, and raw evidence path under `data/evidence/tool-ledgers/**`.
+- Tool quality inspection event: a derived, redacted, append-only classification of one structured tool result. It links to the existing ledger/raw evidence reference and may link to an Issue Tracker record; it is not a second raw-output store.
 - Task canvas: a Mermaid task graph derived from the ledger so humans and agents can inspect progress without loading raw evidence.
 - Provider transcript reference: lightweight summary plus raw/ledger/canvas paths, used instead of repeating full tool output in later model calls.
 - Evidence store: the task-evidence storage boundary. Filesystem points at `XIAOBA_EVIDENCE_ROOT`; MySQL uses `mysql://evidence/...` references and stores raw/ledger/canvas objects in `xiaoba_task_evidence_objects`.
 - Evidence retrieval: `inspect_evidence` is a read-only local drill-down tool for raw, ledger, canvas, and summary views inside `data/evidence/**`.
+- Task-decision candidate lookup: the Dashboard ranks local Issue Tracker titles, descriptions, and decision-bearing activity for an operator query. It returns issue/activity references and existing evidence references only; it is observation-only until P3 evidence, privacy/retention review, identity-scoped storage, and replay verifiers are approved.
 - Provider transcript: provider-visible messages, kept protocol-valid and linkable to trace state.
+
+### Tool Quality Inspection Contract (target, P1)
+
+P1 adds a derived event only after the runtime has produced its existing `ToolResult` and evidence references. It does not alter tool execution, provider transcript semantics, authorization decisions, or raw evidence retention.
+
+```ts
+interface ToolQualityInspectionEvent {
+  id: string;
+  schemaVersion: 1;
+  occurredAt: string;
+  eventKey: string; // stable source result/evidence identity for idempotency
+  toolName: string;
+  outcome: 'success' | 'failure' | 'blocked' | 'unknown';
+  category: 'authorization_denied' | 'invalid_input' | 'timeout_or_unavailable' | 'execution_failure' | 'unknown';
+  severity: 'info' | 'warning' | 'high';
+  identity: RuntimeIdentityContext;
+  evidence: { rawRef?: string; ledgerRef?: string; sessionRef?: string };
+  issueId?: string;
+  metadata?: Record<string, unknown>; // bounded and redacted
+}
+```
+
+`eventKey` must prevent duplicate processing. Source arguments, raw output, secrets, and provider transcript content must remain behind their existing redaction and identity-read boundaries.
 - Visible history: user-facing Dashboard/Pet history and delivery records.
-- Artifact evidence: manifest-style records that prove an artifact was created, updated, or delivered.
+- Artifact evidence: manifest-style records that prove an artifact was created, updated, or delivered. File delivery additionally emits a `DeliveryReceipt` with a receipt id, surface, attempt time, accepted/failed status, and file hash/size when available. `accepted` means the channel callback accepted the handoff; it is not proof that the recipient opened the file.
 - Release evidence: structured outputs under `data/release-gates/**`, `data/p4-stability/**`, and replay run directories.
 - Runtime identity context: tenant/workspace/user/agent/session/task/role identity attached to enterprise state, evidence, audit, and cost records. The current baseline is a typed context shared by tool execution, authorization audit evidence, session JSONL, task evidence, SessionStore metadata, TaskStore metadata, and MySQL evidence metadata columns.
 - Tenant tool policy: persistent JSON policy loaded from `XIAOBA_TOOL_POLICY_PATH` or `data/policies/tool-rbac.json`, with optional global, tenant, role, user, role-inheritance, user-role assignment, disabled-user, and resource-scoped ABAC rules. Resource ABAC can match tool, action, resource type, sensitivity, resource string, and workspace boundary. Operators can manage tenants, roles, and users through `npm.cmd run policy:tool`, Dashboard can manage them through `/api/policies/tools`, and the example lives at `config/tool-rbac.example.json`.
@@ -344,6 +372,7 @@ flowchart LR
 - Duplicate platform message ids must not execute tools or provider calls twice.
 - Durable session writes must carry a monotonically increasing version and reject stale writers.
 - State backend operations must be asynchronous and bounded by connection and operation timeouts.
+- Filesystem execution-run persistence must serialize read-modify-write mutations per resolved state file and replace the visible JSON document atomically; readers must never observe a partially written run catalog.
 - Database schemas must be applied by versioned migrations rather than request-path DDL.
 - Asynchronous evidence persistence must use a bounded queue with observable drops and an explicit shutdown flush.
 - Background task persistence must expose asynchronous operations; Redis-backed task state must not use `deasync` or another event-loop blocking bridge.

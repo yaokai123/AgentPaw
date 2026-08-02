@@ -20,7 +20,7 @@ const TOOL_GROUPS: Array<{ pattern: RegExp; names: string[] }> = [
     names: ['read_file', 'grep', 'glob'],
   },
   {
-    pattern: /\b(edit|write|change|modify|patch|create|delete|rename)\b|编辑|写入|修改|改造|创建|删除|重命名/i,
+    pattern: /\b(edit|write|change|modify|patch|create|delete|rename)\b|编辑|写入|修改|改动|创建|删除|重命名/i,
     names: ['read_file', 'grep', 'glob', 'edit_file', 'write_file'],
   },
   {
@@ -72,7 +72,7 @@ const TOOL_GROUPS: Array<{ pattern: RegExp; names: string[] }> = [
   },
 ];
 
-const FILE_DELIVERY_PATTERN = /\b(send|attach|upload|download|deliver).{0,20}\b(file|artifact|report)\b|发送.{0,12}(文件|报告|产物)|附件|上传|下载/i;
+const FILE_DELIVERY_PATTERN = /\b(send|attach|upload|download|deliver).{0,20}\b(file|artifact|report)\b|发送.{0,12}(文件|报告|产物)|(文件|报告|产物).{0,12}发送|附件|上传|下载/i;
 const MAX_SELECTED_TOOLS = 10;
 const MANAGED_TOOL_NAMES = new Set([
   ...CODING_TOOLS,

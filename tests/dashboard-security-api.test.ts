@@ -12,6 +12,8 @@ import { ServiceManager } from '../src/dashboard/service-manager';
 
 const originalCwd = process.cwd();
 const originalDashboardToken = process.env.XIAOBA_DASHBOARD_AUTH_TOKEN;
+const originalManualInstall = process.env.XIAOBA_SKILL_MANUAL_INSTALL_ENABLED;
+const originalTrustedOwners = process.env.XIAOBA_SKILL_TRUSTED_GITHUB_OWNERS;
 
 async function listen(app: express.Express): Promise<{ server: http.Server; baseUrl: string }> {
   const server = app.listen(0, '127.0.0.1');
@@ -65,6 +67,10 @@ describe('Dashboard security boundary', () => {
     } else {
       delete process.env.XIAOBA_DASHBOARD_AUTH_TOKEN;
     }
+    if (typeof originalManualInstall === 'string') process.env.XIAOBA_SKILL_MANUAL_INSTALL_ENABLED = originalManualInstall;
+    else delete process.env.XIAOBA_SKILL_MANUAL_INSTALL_ENABLED;
+    if (typeof originalTrustedOwners === 'string') process.env.XIAOBA_SKILL_TRUSTED_GITHUB_OWNERS = originalTrustedOwners;
+    else delete process.env.XIAOBA_SKILL_TRUSTED_GITHUB_OWNERS;
   });
 
   test('requires auth token for dashboard control API when configured', async () => {
@@ -128,5 +134,33 @@ describe('Dashboard security boundary', () => {
     assert.strictEqual(response.status, 400);
     const body = await response.json() as { error: string };
     assert.match(body.error, /仅支持/);
+  });
+
+  test('rejects manual GitHub installation unless an operator explicitly enables it', async () => {
+    const response = await fetch(`${baseUrl}/api/store/install-github`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer secret-token',
+      },
+      body: JSON.stringify({ url: 'https://github.com/untrusted-owner/skill.git' }),
+    });
+
+    assert.strictEqual(response.status, 403);
+    const body = await response.json() as { error: string };
+    assert.match(body.error, /disabled/i);
+  });
+
+  test('does not install a browser-supplied repository outside the trusted registry', async () => {
+    const response = await fetch(`${baseUrl}/api/store/install`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer secret-token',
+      },
+      body: JSON.stringify({ name: 'approved-looking', repo: 'https://github.com/attacker/skill.git' }),
+    });
+
+    assert.strictEqual(response.status, 403);
   });
 });

@@ -1,14 +1,14 @@
-# XiaoBa-CLI PLAN
+# AgentPaw PLAN
 
 Status: Active
-Last updated: 2026-06-20
-Owner: XiaoBa maintainers
+Last updated: 2026-08-02
+Owner: AgentPaw maintainers
 
-This file is the repository-level execution plan for XiaoBa-CLI. `docs/SPEC.md` defines the architecture and contracts; this plan tracks current status, milestones, next work, owners, acceptance criteria, risks, and verification evidence. Durable modules keep their own `SPEC.md` and `PLAN.md` in sync with this project-level plan.
+This file is the repository-level execution plan for AgentPaw (formerly XiaoBa-CLI). `docs/SPEC.md` defines the architecture and contracts; this plan tracks current status, milestones, next work, owners, acceptance criteria, risks, and verification evidence. Durable modules keep their own `SPEC.md` and `PLAN.md` in sync with this project-level plan.
 
 ## Current Status
 
-XiaoBa-CLI is a local-first, message-native agent harness. CLI, Feishu, Weixin, Pet, Dashboard, and Electron entrypoints converge on the core runtime; roles and skills provide behavior policy; logs, data, memory, output artifacts, benchmarks, tests, docs gates, and release gates provide evidence and regression feedback.
+AgentPaw is a local-first, message-native agent harness. CLI, Feishu, Weixin, Pet, Dashboard, and Electron entrypoints converge on the core runtime; roles and skills provide behavior policy; logs, data, memory, output artifacts, benchmarks, tests, docs gates, and release gates provide evidence and regression feedback. The 2026-08-02 public rebrand changed repository/package/desktop presentation while deliberately retaining `XiaoBa`, `xiaoba`, and `XIAOBA_*` compatibility identifiers.
 
 The project-level documentation source of truth is:
 
@@ -20,6 +20,7 @@ The project-level documentation source of truth is:
 - `docs/skills/SPEC.md` and `docs/skills/PLAN.md`
 - `docs/state-evidence/SPEC.md` and `docs/state-evidence/PLAN.md`
 - `docs/benchmarks/SPEC.md` and `docs/benchmarks/PLAN.md`
+- `docs/tool-governance/SPEC.md` and `docs/tool-governance/PLAN.md`
 
 ```mermaid
 flowchart LR
@@ -68,6 +69,8 @@ flowchart LR
         StructuredToolResult["structured ToolResult evidence"]
         TokenBaseline["fresh token baseline"]
         DocsCleanup["remaining docs cleanup"]
+        ToolQualityP1["P1 tool-call inspection + issue routing"]
+        TaskMemoryP3["P3 bounded task-decision memory"]
     end
 
     Governance --> Release
@@ -100,6 +103,8 @@ flowchart LR
     SkillRegistryDone --> SkillFactoryEvalDone
     SkillFactoryEvalDone --> SkillFactoryUi
     Governance --> DocsCleanup
+    Evidence --> ToolQualityP1
+    ToolQualityP1 --> TaskMemoryP3
 ```
 
 Completed or release-grade:
@@ -187,8 +192,20 @@ Not complete:
 19. M18 - Skill Factory P0 registry: completed baseline. `docs/skills`, `SkillRegistry`, `skill.json` schema, `skill:list`, and `skill:audit` provide the first governed asset inventory while preserving legacy `SKILL.md` loading.
 20. M19 - Skill Factory P1-P5 measurable asset loop: completed baseline. `benchmarks/skills`, `skill:eval`, scorecards, `skill:release`, `skill:metrics`, `skill:improve`, and Dashboard API routes make skills evaluable, publish-gated, observable, and improvable.
 21. M20 - Test lanes and state readiness guard: completed baseline. `scripts/run-tests.mjs` now supports per-file timeout diagnostics plus `fast`, `dashboard`, `state`, `swebench`, and `e2e` lanes; `scripts/state-readiness.mjs` checks Redis, MySQL migrations, required state/evidence/audit/cost tables, and Cost schema round trips before production startup and can apply MySQL migrations with `--fix`.
+22. M21 - Unified execution and limited workflow kernel: checkpoint/replay gate completed. Local durable `ExecutionRun` records, Room run identity, Issue-stage execution routes, workflow-eligible read-only tool metadata, native MySQL `run_id` cost/audit indexes, and a restricted ordered executor are covered by tests. `replay:execution-run` proves two-process checkpoint then resume without repeating the completed step. The next increment adds persisted read-only DAG templates and a human approval gate; write steps and concurrent ready batches remain blocked pending explicit approval plus durable idempotent-recovery evidence.
+23. M22 - Evidence-aware staged context compression: bounded same-mode canary approved. The capsule covers all pre-request history, binds facts to task/source anchors, and resolves open items as active/completed/replaced. Three consecutive `deepseek-v4-pro` non-thinking runs passed every quality, token, and latency gate. Runtime policy allows explicit canary enablement only for the validated profile and fails closed for thinking mode, other models/endpoints, or backup providers.
+24. M23 - Million-context trigger policy: completed. Known million-context models resolve their registered capacity, million profiles use 200K/400K optimization triggers plus a 92% capacity hard gate and 32K reserve, oversized payloads are bounded independent of window utilization, explicit overrides remain authoritative, and unknown models stay on conservative defaults. Focused regressions passed 40/40, build passed, and docs gate passed 141/141.
+25. M24 - Conditional million-window semantic gate: completed. At 400K, semantic migration requires at least 15% repeated eligible transcript content, an explicit completed phase/checkpoint boundary, or at least two lifecycle-terminal items; without a signal it waits until 800K. Signal scanning is lazy, the existing 92% hard gate and Provider release boundary remain unchanged, focused regressions passed 43/43, build passed, and docs gate passed 141/141.
 
 ## Next Steps
+
+- Complete M21 in order: Room run/checkpoint baseline, Issue-stage dispatch projection, tool workflow metadata, then a restricted execution engine. Do not introduce visual DAG editing or model-authored UI execution before those contracts have replay and authorization evidence.
+- Start the M21 restricted DAG increment only for user-authored, read-only tool nodes after checkpoint/replay proof. Persist templates and pause at human approval gates before considering ready-batch concurrency. Keep write/external nodes, model-authored graph mutation, and generative UI outside this increment.
+
+- Execute Tool Quality Control P1: normalize existing `ToolResult`/evidence-ledger facts into append-only inspection events, classify only deterministic failure categories, and route actionable findings into the existing Issue Tracker without changing tool execution semantics.
+- Keep P2 quality scoring advisory-only until P1 emits real, reviewable findings; scorecards must not automatically retry, alter tool parameters, or mutate policy.
+- Begin P3 task-decision memory only after P1/P2 show a concrete handoff or retrieval gap. Reuse the existing memory/evidence boundary; do not introduce a separate vector store or automatic deletion policy.
+- Run the approved `deepseek-v4-nonthinking` profile as a bounded canary with explicit enablement and monitor drift. Expanding to thinking mode, another Provider/model, or backup failover requires its own three-run gate; keep the legacy policy available through `XIAOBA_CONTEXT_COMPRESSION_POLICY=legacy`.
 
 - Continue M13 with a live Docker smoke test and a pre-tool authorization hook before expanding sandboxing beyond `execute_shell`.
 - Continue M14 by adding guarded memory query APIs/tools plus audit retention cleanup and saved report presets.
@@ -235,6 +252,12 @@ Not complete:
 
 ## Acceptance Criteria
 
+- Tool Quality Control P1 records a redacted, linkable inspection event for every eligible structured tool result and is idempotent for repeated event delivery.
+- P1 can classify at least `authorization_denied`, `invalid_input`, `timeout_or_unavailable`, `execution_failure`, and `unknown`; unknown remains reviewable rather than silently inferred.
+- A high-severity actionable finding can create or link one Issue Tracker record with source evidence references, while duplicate findings do not create duplicate open issues.
+- P2 scorecards display success rate, latency, retry, and repeat-failure inputs as advisory facts only; no automatic repair is enabled without explicit policy and replay evidence.
+- P3 memory stores bounded task summaries, confirmed decisions, evidence references, and open risks with identity guards; it must not store secrets, raw tool arguments, or unconfirmed model claims as facts.
+
 - `docs/SPEC.md` and `docs/PLAN.md` exist and stay in sync as the project-level source of truth.
 - The five top-level module specs and plans stay discoverable from `docs/SPEC.md`.
 - Every substantial long-lived module has `SPEC.md` and `PLAN.md`, or a documented reason why it is still a small utility.
@@ -253,6 +276,7 @@ Not complete:
 - Product benchmark reports include executive summary, quality-area summary, product-area summary, risk summary, blocking summary, case index, and per-case details.
 - Dashboard/Pet service readiness can be checked through `npm.cmd run ops:health -- --services` and product-level service E2E.
 - Provider-visible tool-result context can be reduced to evidence references while raw tool output remains recoverable from `data/evidence/**`.
+- Context-compression adoption requires at least 95% deterministic task continuation, at least 99% key-information retention, 100% evidence-reference retention, 100% prompt-budget compliance, and no controlled-latency regression. Continuation includes availability of the next required tool schema; estimated-token results must be reported even when a lower-token baseline fails that quality floor.
 - Agents can use `inspect_evidence` to inspect referenced raw evidence, ledger entries, or Mermaid canvases inside `data/evidence/**`.
 - `clean-logs` can remove expired local and MySQL task evidence through `XIAOBA_EVIDENCE_RETENTION_DAYS`, and runtime logs emit `MetricsEvidenceRefs` when references save provider-visible context.
 - Tool sandboxing blocks unapproved filesystem/network access by default and records sandbox execution evidence for every sandboxed tool call.
@@ -264,6 +288,17 @@ Not complete:
 
 ## Verification Log
 
+- 2026-08-02: Rebranded the public repository, npm metadata, and desktop product presentation from XiaoBa-CLI to AgentPaw. Existing `XiaoBa`, `xiaoba`, and `XIAOBA_*` identifiers remain compatibility contracts. Added bilingual GitHub homepages and a new project hero asset. Verification: `npm.cmd run build` passed and `npm.cmd run docs:gate` passed 141 checks.
+
+- 2026-08-02: Added a repeatable AgentSession end-to-end load benchmark with a deterministic Provider Stub and real ConversationRunner, ToolManager, session log, and filesystem EvidenceStore paths. Formal concurrency 1/4/8/16 run completed 600/600 sessions with zero errors, zero duplicate tool calls, and 100% raw/ledger/canvas evidence completeness; throughput peaked at 5.01 tasks/s at concurrency 4 and degraded to 3.73 tasks/s with P95 5.56 seconds at concurrency 16, making the high-concurrency local session/evidence I/O path the next profiling target.
+
+- 2026-08-01: Added evidence-aware staged context pressure, priority/evidence indexes, selected-schema-first evaluation, output reserve, hard protocol-safe trimming, `context_pressure` cost evidence, and a repeatable 16-fixture A/B benchmark. Verification: TypeScript build passed; context-compression/token regressions passed 55/55 and the cost-budget regression passed 1/1. Five repeats (80 samples per strategy) produced candidate continuation 100%, key-information retention 100%, evidence-reference retention 100%, prompt-budget compliance 100% (P95 utilization 55%), controlled mean latency 18.13 ms versus 29.98 ms (-39.53%), and estimated total token cost 4040.88 versus 2739.75 (+47.49%). The legacy baseline's required-tool availability and continuation were 0%, so the candidate is approved only with token monitoring; provider-billed token and network-latency claims remain pending. Evidence: `data/context-compression/context-compression-final-5r/scorecard.json`.
+- 2026-08-01: Added an uncompressed-versus-tiered question replay lane with 24 controlled cases, six labeled questions per case, cross-case evidence distractors, and five repeats (720 questions per strategy). Hard-constraint retention, unfinished-item recall, and evidence-reference accuracy were all 100% for both strategies. Mean final prompt fell from 10,742.88 to 3,273 estimated tokens (-69.53%); after adding 4,731 compaction tokens, estimated end-to-end tokens fell to 8,004 (-25.49%). Prompt-budget compliance was 100%. Evidence: `data/context-compression/context-compression-question-replay-final-5r/scorecard.json`. This is deterministic retrieval evidence, not a live-model or billed-token claim.
+- 2026-08-01: Ran the configured OpenAI-compatible `deepseek-v4-pro` against three redacted real Agent Session traces after two diagnostic runs established that 120/512 completion tokens truncated every or nearly every JSON answer. In the final 2,048-token run, the uncompressed baseline answered 9/9 questions correctly; tiered compression answered 3/9 correctly (33.33%), with one semantic case wrong and one semantic case still unparseable at the output limit. Actual QA prompt tokens fell 74.78% and end-to-end tokens including compaction fell 21.55%, but mean total latency increased 212.82%. Live quality/latency gates failed, so M22 semantic compaction is not production-ready; lightweight payload compaction remains the only live-positive lane. Evidence: `data/context-compression/context-compression-live-trace-final-v3/scorecard.json`.
+- 2026-08-01: Replaced default generative summarization with a deterministic Structured Task Capsule after the live failure. The revised 24-case, five-repeat deterministic replay retained hard constraints, unfinished items, and evidence references at 100% across 720 questions per strategy, reduced mean estimated prompt tokens from 10,742.88 to 3,699 (-65.57%), and made zero summary calls. A follow-up live A/B on the same three redacted traces scored 9/9 for both uncompressed and structured contexts; Provider-reported prompt tokens fell from 32,039 to 11,300 (-64.73%) and total tokens fell from 34,007 to 13,239 (-61.07%). Mean latency increased 10.40% on the three-trace sample, so quality/token gates pass while latency remains a canary metric. Evidence: `data/context-compression/context-compression-structured-replay-final2-5r/scorecard.json` and `data/context-compression/context-compression-structured-live-final/scorecard.json`.
+- 2026-08-01: Expanded the structured-capsule live A/B from 3 to all 12 eligible distinct traces across 81 Session files, using deterministic length-stratified selection and 4,096 output tokens so 24/24 outputs were parseable. Uncompressed scored 36/36 (100%, Wilson 95% CI 90.36%-100%); compressed scored 23/36 (63.89%, CI 47.58%-77.52%), with hard/open-item/evidence accuracy of 83.33%/41.67%/66.67%. Provider prompt tokens fell 72.59% and total tokens 55.73%, but mean latency rose 157.92% (P50 +145.45%, P95 +209.56%); compressed was faster in 3/12 pairs. This supersedes the three-trace rollout decision: automatic semantic capsule compression remains held. Evidence: `data/context-compression/context-compression-structured-live-expanded-12-final/scorecard.json`.
+- 2026-08-01: Repaired the expanded-live association defect by covering every pre-request turn and binding exact facts to task/source anchors; added independent fact-presence checks, unique distractors, alternating A/B order, complete usage accounting, Wilson intervals, and mean/P95/paired latency gates. Deterministic replay retained all categories at 100% with 57.56% estimated shortening. On 12 live traces, thinking mode reached 97.22% accuracy with 100% ground-truth presence and -54.94% prompt tokens but +46.21% mean latency; non-thinking JSON mode achieved -54.74% prompt tokens, -12.01% mean latency, and -13.14% P95 but only 88.89% accuracy. No single lane passes both quality and latency, so semantic rollout remains disabled. Evidence: `data/context-compression/context-compression-associated-replay-final/scorecard.json`, `data/context-compression/context-compression-associated-live-12-final/scorecard.json`, and `data/context-compression/context-compression-associated-unambiguous-live-12-final/scorecard.json`.
+- 2026-08-01: Added deterministic active/completed/replaced open-item resolution and reran the same validated Provider mode three consecutive times on all 10 traces with an active item. Candidate accuracy and all three categories were 100% in every round; prompt/total tokens fell 55.48%/55.33% per round. Mean latency fell 16.70%, 11.86%, and 14.10%; aggregate mean -14.22% with 1.98pp standard deviation. A repeat-release scorecard verified identical fingerprints and all child gates. Added a fail-closed runtime release policy that permits only explicit `deepseek-v4-nonthinking` canary activation with no backup provider. Evidence: `data/context-compression/context-compression-state-live-3r-release/scorecard.json`.
 - 2026-05-29: Created project-level `docs/SPEC.md` and `docs/PLAN.md`; aligned module-level governance and initial architecture diagrams.
 - 2026-05-29: Unified explicit surface delivery for Feishu, Weixin, Pet, and Dashboard Room; targeted runner/session/surface tests and build passed.
 - 2026-05-30: Refactored memory architecture so session context restore stays in `data/sessions`, while long-term notes live under `memory/sessions/*/MEMORY.md` and are not default-injected into provider prompts.
@@ -351,6 +386,10 @@ Not complete:
 - 2026-06-21: Added lane-aware full-test runner and state readiness guard. `run-tests.mjs` now runs selected test lanes per file with timeout diagnostics; `state-readiness.mjs` checks Redis, MySQL migration/table readiness, and Cost schema round trips, and prod start scripts run it before launching services.
 
 ## Risks / Open Questions
+
+- Tool-call inspection must consume the existing structured result/evidence boundary rather than create a second, incompatible event log.
+- Issue creation is an operator workflow action; automatic remediation and automatic policy changes are explicitly out of scope for P1/P2.
+- Long-term semantic recall, vector search, reranking, and automatic forgetting remain deferred until measured P3 retrieval requirements justify their cost and audit risk.
 
 - Product benchmark runtime will grow as more E2E cases are added; quick/full/nightly lane boundaries must stay disciplined.
 - Deterministic product cases prove evidence contracts, not live model quality.

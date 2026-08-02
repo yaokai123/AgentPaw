@@ -1,9 +1,10 @@
 {
-  "name": "xiaoba-cli",
+  "name": "agentpaw",
   "version": "0.1.1",
-  "description": "XiaoBa - 一个智能的AI对话助手CLI工具",
+  "description": "AgentPaw - a local-first, message-native, evidence-driven multi-agent runtime",
   "main": "electron/main.js",
   "bin": {
+    "agentpaw": "dist/index.js",
     "xiaoba": "dist/index.js"
   },
   "scripts": {
@@ -32,6 +33,8 @@
     "contract:smoke": "node scripts/contract-smoke.mjs",
     "replay:smoke": "node scripts/replay-smoke.mjs",
     "replay:agent-session": "tsx scripts/replay-agent-session.ts",
+    "replay:execution-run": "node scripts/execution-run-replay.mjs",
+    "replay:write-receipt": "tsx scripts/write-receipt-replay.ts",
     "replay:product": "tsx scripts/replay-product.ts",
     "replay:product:quick": "tsx scripts/replay-product.ts --lane quick",
     "replay:product:full": "tsx scripts/replay-product.ts --lane full",
@@ -42,6 +45,7 @@
     "ops:health": "node scripts/health-check.mjs",
     "p4:stability": "tsx scripts/p4-stability-soak.ts",
     "p4:stability:quick": "tsx scripts/p4-stability-soak.ts --turns 24 --tenants 3 --concurrency 4 --required",
+    "benchmark:agent-session-load": "tsx scripts/agent-session-load-benchmark.ts",
     "state-backends:up": "node scripts/state-backends-up.mjs",
     "state-backends:down": "docker compose -f compose.state-backends.yml down",
     "state-backends:test": "node scripts/state-backends-test.mjs",
@@ -55,6 +59,16 @@
     "canary:engineer-codex": "tsx scripts/engineer-codex-canary.ts",
     "canary:feishu-live": "tsx scripts/feishu-live-canary.ts",
     "memory:audit": "node scripts/memory-audit.mjs",
+    "eval:task-decisions": "tsx scripts/task-decision-retrieval-eval.ts",
+    "benchmark:resume-metrics": "tsx scripts/resume-metrics-benchmark.ts",
+    "benchmark:resume-metrics:extended": "tsx scripts/resume-metrics-extended.ts",
+    "benchmark:provider-live-low-cost": "tsx scripts/provider-live-low-cost.ts",
+    "benchmark:resume-metrics:repeat": "tsx scripts/resume-metrics-repeat.ts",
+    "benchmark:resume-highlight": "tsx scripts/resume-highlight-benchmark.ts",
+    "benchmark:context-compression": "tsx scripts/context-compression-benchmark.ts --repeats 5",
+    "benchmark:context-compression:replay": "tsx scripts/context-compression-replay-benchmark.ts --repeats 5",
+    "benchmark:context-compression:live": "tsx scripts/context-compression-live-trace-ab.ts",
+    "benchmark:context-compression:repeat-gate": "tsx scripts/context-compression-repeat-summary.ts",
     "skill:list": "tsx scripts/skill-registry.ts list",
     "skill:audit": "tsx scripts/skill-registry.ts audit",
     "skill:eval": "tsx scripts/skill-eval.ts",
@@ -75,21 +89,23 @@
     "cli",
     "ai",
     "assistant",
-    "xiaoba",
+    "agentpaw",
+    "multi-agent",
+    "agent-runtime",
     "chatbot",
     "command-line",
     "typescript"
   ],
-  "author": "CatCompany <cat@company.com>",
+  "author": "yaokai123",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/fightheyyy/XiaoBa-CLI.git"
+    "url": "https://github.com/yaokai123/AgentPaw.git"
   },
   "bugs": {
-    "url": "https://github.com/fightheyyy/XiaoBa-CLI/issues"
+    "url": "https://github.com/yaokai123/AgentPaw/issues"
   },
-  "homepage": "https://github.com/fightheyyy/XiaoBa-CLI#readme",
+  "homepage": "https://github.com/yaokai123/AgentPaw#readme",
   "dependencies": {
     "@anthropic-ai/sdk": "^0.27.0",
     "@larksuiteoapi/node-sdk": "^1.58.0",
@@ -131,8 +147,8 @@
     "node": ">=18.0.0"
   },
   "build": {
-    "appId": "com.catcompany.xiaoba",
-    "productName": "XiaoBa",
+    "appId": "com.yaokai.agentpaw",
+    "productName": "AgentPaw",
     "icon": null,
     "directories": {
       "output": "release"
@@ -140,8 +156,8 @@
     "asar": false,
     "publish": {
       "provider": "github",
-      "owner": "fightheyyy",
-      "repo": "XiaoBa-CLI"
+      "owner": "yaokai123",
+      "repo": "AgentPaw"
     },
     "files": [
       "dist/**/*",
@@ -209,7 +225,7 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "shortcutName": "XiaoBa"
+      "shortcutName": "AgentPaw"
     },
     "linux": {
       "target": [
@@ -221,7 +237,7 @@
       "artifactName": "${productName}-${version}-linux.${ext}"
     },
     "dmg": {
-      "title": "XiaoBa",
+      "title": "AgentPaw",
       "contents": [
         {
           "x": 130,

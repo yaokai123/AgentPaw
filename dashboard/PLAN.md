@@ -2,13 +2,19 @@
 
 ## Current Status
 
+The Dashboard shell now has a shared keyboard-accessible navigation treatment, visible focus indicators, an announced page change, accessible log-dialog focus return, and visibility-aware polling. These frontend-only improvements preserve existing API contracts and runtime behavior while avoiding background status, skills, and navigation polling when the document is hidden.
+
+Tool Quality Control P1 now provides findings inspection and explicit high-severity finding routing inside the Issue Tracker page. Operators can filter tool/category/severity/routing state, review redacted evidence references, create or open linked issues, and copy a reference for authorized evidence inspection. The panel does not expose raw tool payloads or enable automatic remediation.
+
 Dashboard Room is now the multi-agent workspace in the local dashboard. A user can pull multiple role agents into the Room, see them seated around a large frontend-drawn meeting table in a white cyber-office meeting room, and send a result target either to one agent or to every agent currently present. A broadcast task becomes the current Room goal and appears on the wall board. Each agent is backed by its own role-scoped `AgentSession`, and agents communicate through a role-neutral private-message primitive.
+
+Room recovery and Task Command Center MVP are now implemented. The local Room snapshot atomically persists its goal, workspace, and agent descriptors, then reconstructs idle role-scoped agents after a Dashboard process restart. The Task Command page creates a planned, durable Room `ExecutionRun` and shows it with the recovery snapshot; it intentionally does not auto-dispatch a model turn.
 
 Dashboard pet Chat now has its own visible JSONL history for work-trace replay. The history stores decorated SSE events for the Chat page and is intentionally separate from IM-platform records and `AgentSession` provider context.
 
 Dashboard managed services now cover the maintained Feishu, Weixin, and Pet entries. The retired CatsCompany IM service is no longer exposed in service control, config editing, or service logs.
 
-Dashboard Governance now exposes tenant tool policy management and authorization audit inspection. Operators can list tenants, edit common allow/deny/default rules, preserve advanced role/user/resource JSON rules, save through the validated policy API, manage tenant roles/users through API surfaces, and inspect `tool_authorization` events through MySQL-backed long-retention search with pagination, aggregation, saved presets, and CSV export. Bounded session JSONL scanning remains a local fallback. Dashboard Cost Center now exposes token usage, estimated cost, tool-schema token savings, evidence-reference character savings, filters, pagination, aggregate summaries, CSV export, active budget policy editing, budget alert inspection, report presets, Skill/Role quality rollups, business KPI widgets, and opt-in external alert delivery through `/api/cost/events`, `/api/cost/budgets`, `/api/cost/alerts`, `/api/cost/presets`, `/api/cost/reports/skill-quality`, `/api/cost/reports/kpis`, and `XIAOBA_COST_ALERT_WEBHOOK_URL`; the page is now arranged as a cost cockpit with compact filter controls, signal cards, event lane, side quality/KPI stack, and policy editor lane. Dashboard Skill Factory now exposes the skill asset lifecycle in the browser: registry inspection, deterministic eval runs, scorecard review, publish gate actions, release pointer inspection, quality metrics, and improvement draft creation through `/api/skill-factory/*`; the page is now arranged as an operator workbench with command controls, registry cards, scorecards, release pointers, and quality metrics. Dashboard Issue Tracker now exposes configurable stage blocks, task type templates, issue records, stage transitions, comments, activity streams, agent DM prompts, and agent workstation cards through `/api/issues/*` and `/?page=issues`.
+Dashboard Governance now exposes tenant tool policy management and authorization audit inspection. Operators can list tenants, edit common allow/deny/default rules, preserve advanced role/user/resource JSON rules, save through the validated policy API, manage tenant roles/users through API surfaces, and inspect `tool_authorization` events through MySQL-backed long-retention search with pagination, aggregation, saved presets, and CSV export. Its policy workbench now keeps the tenant rail, direct tool boundaries, collapsible advanced JSON rules, and compact audit query lane visually separate. The left-bottom language switcher now persists Chinese/English selection and re-renders Dashboard static controls plus controlled dynamic views, including the Issue workflow, quality findings, scorecards, P3 gate, Governance, and Cost. Product names, IDs, API names, schemas, evidence payloads, and user-authored content remain verbatim by design; the bilingual coverage test guards the controlled operator chrome. The Roles page now gives every built-in role a different micro-task animation and matching orientation text; these visual tasks are not runtime work and honor reduced-motion preferences. Role cards retain the established XiaoBa bear; the repeated base-bear cards now use conservatively edited variants of that same bear with small role accessories, while existing role-specific bear illustrations stay intact. The Dashboard has also adopted a shared workbench visual system: navigation rail, top bar, responsive content canvas, consistent cards, and compact controls apply across the existing pages without changing their APIs or workflows. Factory, Issue Tracker, Governance, and Cost share a command-to-workspace-to-insight-to-configuration reading order, while responsive layouts only collapse visual columns. Bounded session JSONL scanning remains a local fallback. Dashboard Cost Center now exposes actual provider token usage, separately-labelled pre-request prompt estimates, estimated cost, tool-schema token savings, evidence-reference character savings, filters, pagination, aggregate summaries, CSV export, active budget policy editing, budget alert inspection, report presets, Skill/Role quality rollups, business KPI widgets, and opt-in external alert delivery through `/api/cost/events`, `/api/cost/budgets`, `/api/cost/alerts`, `/api/cost/presets`, `/api/cost/reports/skill-quality`, `/api/cost/reports/kpis`, and `XIAOBA_COST_ALERT_WEBHOOK_URL`; prompt estimates are not treated as actual or billable token usage. The page is arranged as a cost cockpit with a top overview/filter workspace, a full-width event list, three equal diagnostic panels, and a two-column policy editor. Dashboard Skill Factory now exposes the skill asset lifecycle in the browser: registry inspection, deterministic eval runs, scorecard review, publish gate actions, release pointer inspection, quality metrics, and improvement draft creation through `/api/skill-factory/*`; the page is now arranged as an operator workbench with command controls, registry cards, scorecards, release pointers, and metric cards. Dashboard Issue Tracker now exposes configurable stage blocks, task type templates, issue records, stage transitions, comments, activity streams, agent DM prompts, and agent workstation cards through `/api/issues/*` and `/?page=issues`.
 
 ```mermaid
 flowchart LR
@@ -95,10 +101,31 @@ flowchart LR
 20. Skill Factory operator page: completed baseline.
 21. Skill Factory and Cost Center product layout polish: completed.
 22. Issue Tracker stage-block workflow page and API: completed baseline.
+23. Tool Quality Findings panel with explicit Issue Tracker routing: completed baseline.
+24. Tool Quality advisory scorecards: completed baseline.
+25. P3 handoff-observation capture in Issue Tracker: completed baseline.
+26. P3 decision-gate progress dashboard: completed baseline.
+27. Observation-only task-decision candidate lookup and advisory strategy-decision API: completed baseline; neither capability mutates runtime policy or injects model context.
+27. Room bounded-task guardrail (four-turn default and read-only tool allowlist): completed on 2026-07-17.
+28. Room discovery-budget guardrail (block unbounded repository glob and reserve a summary turn): completed on 2026-07-17.
+29. Room direct-file guardrail (block glob whenever the task already names a file): completed on 2026-07-17.
+30. Provider request timeout for bounded Room recovery (90s default): completed on 2026-07-17.
+31. ExecutionRun and Issue-driven task execution: first baseline implemented. Room messages create observable runs; active agent-owned Issue stages can start a restricted, read-only workflow and receive append-only run activity. The Dashboard remains a control plane and does not retain raw tool payloads.
+32. Persisted restricted DAG templates and human approval gates: completed baseline. Operators can validate/save a read-only DAG template, start it, inspect the paused `ExecutionRun`, and approve or reject its explicit approval node. Approval resumes the original run; rejection cancels it. Write/external nodes and concurrent ready batches remain unavailable.
+33. Room snapshot recovery and Task Command Center MVP: completed. Goal/workspace/agent descriptors are persisted locally; the command page creates planned Room runs without implicit execution.
 
 ## Next Steps
 
+- Move local Room/run persistence to a shared durable backend before claiming multi-instance or crash-safe active-turn recovery.
+- Define and verify an idempotent write-node contract after human approval before considering write nodes or concurrent ready batches.
+
+- Defer task-memory UI until confirmed decisions and evidence references have a stable backend contract.
+- Collect real P1/P2 operating evidence before proposing P3 task-decision memory; the current P3 decision gate is no-go until the tool-governance exit criteria are met.
+- Use `/api/issues/decision-retrieval` only to support operator investigation during the P3 observation period. It is not an Agent memory API and it does not satisfy the P3 gate.
+- During observation, record confirmed handoff/retrieval misses through the Issue Tracker P3 observation form with an evidence reference; do not substitute informal comments for gate evidence.
+
 - Add durable room trace files so a run can be replayed and reviewed.
+- Add explicit operator dispatch, cancellation, and checkpoint/resume controls to Task Command Center only after an idempotent agent-turn contract is verified.
 - Add UI affordances for clearing, searching, or filtering Dashboard pet Chat work-trace history if the visible JSONL grows beyond simple replay.
 - Add Room-specific tests with a fake AI service so message streaming can be verified without external model credentials.
 - Add ReviewerCat eval cases for Room-driven EngineerCat tasks.
@@ -108,6 +135,8 @@ flowchart LR
 - Wire Issue Tracker agent DM prompts into concrete Room/IM/iOS delivery once a target client contract is chosen.
 - Add persisted issue search, tenant scoping, and approval policies when Issue Tracker moves from local operator baseline to multi-tenant production workflow.
 - Continue polishing the spatial Room surface: drag positions, richer movement, and compact status bubbles.
+- Run 3–5 short-lived Room sessions per operating day with distinct Issue IDs and distinct `messageId` task IDs. The Room runtime propagates each supplied `messageId` into tool-quality task attribution. Record a P3 observation only after a reviewer confirms that existing evidence or an Issue decision was unavailable to the next owner in time.
+- Write short Room tasks with explicit target paths. The runtime blocks all `glob` calls when a task already names a file, while discovery-only tasks may use a narrow pattern; it always blocks repository-wide `glob("**/*")` so the four-turn budget remains available for synthesis.
 
 ## Owners
 
@@ -121,13 +150,21 @@ flowchart LR
 
 ## Acceptance Criteria
 
+- The Dashboard can filter P1 tool-quality findings by time, tool, outcome/category, severity, identity scope, and routed Issue Tracker state without exposing raw tool arguments or raw tool output.
+- An operator can create or link an issue from one actionable finding and return to its source evidence through existing guarded evidence APIs.
+- The UI visibly labels P2 scorecards as advisory and provides no one-click automatic retry, parameter mutation, policy mutation, or evidence deletion.
+
 - `npm run build` passes.
 - `GET /api/navigation/open?page=room` is accepted.
+- `GET /api/navigation/open?page=command` is accepted.
 - `GET /api/navigation/open?page=governance` is accepted.
 - `GET /api/room/roles` returns role agents and current `cwd`.
+- `GET /api/room/roles` also reports the active Room task limits; new Room sessions default to no more than four turns and expose only the documented read-only/DM tools unless an operator explicitly widens the allowlist.
 - Room page can pull multiple role agents into the workspace.
 - The Room floor shows a frontend-drawn white cyber-office meeting room with a large meeting table.
 - Dispatching a task to Room updates the wall board to show that task as the current Room goal before agents begin work.
+- `PUT /api/room/state` persists a bounded Room goal and valid workspace; a new `RoomChannel` restores the goal, workspace, and agent descriptors as idle agents.
+- Task Command Center can create and list planned Room `ExecutionRun` records without automatically starting a model or tool turn.
 - The visible chair count equals the supported maximum multi-agent count, currently 8, and the backend rejects more agents once all seats are occupied.
 - Each added agent occupies one seat and renders as an animated pet with a status dot, speech bubble, and selectable detail panel.
 - Every Room agent exposes the same `room_message` tool for private natural-language messages to another agent.
@@ -137,7 +174,7 @@ flowchart LR
 - The `pet` service log modal shows in-process Dashboard chat runtime logs for `pet:*` sessions, matching the child-process log behavior of Feishu and Weixin.
 - Dashboard service control and config screens do not expose the retired CatsCompany IM adapter.
 - Saving model config from the Dashboard config page updates the running Dashboard process environment immediately, so new pet and Room agent calls use the saved provider/model without a restart.
-- The Config page can save a Dashboard API token in browser-local storage, and protected API calls plus Pet/Room SSE streams attach it automatically.
+- The Config page keeps its Dashboard API token only in page memory. Protected API calls, fetch-based Pet/Room SSE streams, and CSV exports send it in the request header; URLs do not contain control-plane tokens.
 - The Governance page can list tenant policies, save a tenant policy through `/api/policies/tools/tenants/:tenantId`, and delete a tenant policy without direct JSON file editing.
 - The Governance API can upsert and delete tenant roles/users without direct JSON file editing.
 - The Governance page can query `/api/policies/tools/audit/events` with pagination, display allowed/denied tool authorization evidence with tenant, user, tool, policy id, reason, and resource dimensions, show aggregate counts, apply saved presets, and export the filtered result as CSV.
@@ -156,6 +193,9 @@ flowchart LR
 
 ## Verification Log
 
+- 2026-07-25: Added Room snapshot recovery and Task Command Center MVP. `tests/dashboard-room-persistence.test.ts` verifies goal/workspace/agent restoration across a `RoomChannel` restart and planned Room run creation; `npm.cmd run build` passed.
+
+- 2026-07-18: Added Dashboard shell accessibility and background-efficiency safeguards: keyboard navigation semantics, visible focus, page-change live announcement, accessible log-dialog focus return, reduced-motion coverage, and visibility-aware polling. Verification: `npm.cmd run build`, Dashboard inline-script syntax check (3 scripts), and `npm.cmd run docs:gate` (141 checks) passed.
 - 2026-05-25: `npm run build` passed after adding role-scoped Room runtime.
 - 2026-05-25: Playwright opened `/?page=room`, verified 4 role buttons, pulled EngineerCat and InspectorCat into the room, confirmed both pet canvases had nonblank pixels, and found no mobile overflow at 390px.
 - 2026-05-25: Local room message smoke reached the Room agent SSE path; current dashboard process lacked model credentials, so the pet stayed in `failed` state in both UI and `/api/room/agents` instead of pretending success.
@@ -181,6 +221,7 @@ flowchart LR
 - 2026-05-27: Added Dashboard pet Chat visible JSONL replay under `data/chat/sessions`; `node --import tsx --test tests/pet-channel.test.ts` verified write, API read, and replay after `PetChannel` restart.
 - 2026-05-27: Retired CatsCompany from Dashboard managed services and config UI; `npm run build`, `node --import tsx --test tests/dashboard-service-logs.test.ts tests/anthropic-provider-extra-fields-bug.test.ts`, and browser checks on `/?page=services` plus `/?page=config` passed with no CatsCompany entry.
 - 2026-06-02: Added Config-page Dashboard API token UX. The browser stores the token locally, protected API calls send `X-XiaoBa-Token`, and Pet/Room SSE URLs carry the token query fallback. Verification: targeted Dashboard token/security/config/skills/PetChannel tests passed.
+- 2026-07-25: Hardened the Dashboard control plane against token exfiltration and untrusted Skill metadata. Dashboard tokens are now memory-only, fetch-based SSE and CSV export use request headers instead of URL tokens, Skill Store rendering escapes all registry fields and uses DOM event listeners, and remote/manual Skill installation is deny-by-default unless trusted GitHub owners are explicitly configured. Verification: targeted Dashboard security/UI/config/skills tests passed 11/11, `npm.cmd run build` passed, and `npm.cmd run docs:gate` passed 141 checks.
 - 2026-06-20: Added Governance page tenant policy management and authorization audit inspection. Dashboard can edit tenant tool policies through the validated policy API and query recent session JSONL `tool_authorization` events through `/api/policies/tools/audit/events`. Verification: `npm.cmd run build` passed, Dashboard policy API plus authorization tests passed 10/10, and inline Dashboard scripts parsed successfully.
 - 2026-06-20: Added MySQL-backed long-retention authorization audit. `MysqlStatePersistence` now derives rows into `xiaoba_tool_authorization_audit`, Dashboard audit queries prefer MySQL with pagination and aggregate counts, CSV export is available, JSONL remains a fallback, and the live state-backend integration lane verifies an audit-table round trip. Verification: `npm.cmd run build` passed and targeted MySQL persistence, Dashboard policy API, and authorization tests passed 18/18.
 - 2026-06-20: Completed governance API gaps for tenant roles/users, resource-dimensional audit queries, saved audit presets, and audit retention cleanup. Verification: `npm.cmd run build` passed and targeted Dashboard policy, authorization, memory, and MySQL persistence tests passed 27/27.
@@ -192,8 +233,13 @@ flowchart LR
 - 2026-06-21: Reworked Skill Factory into an operator workbench and Cost Center into a cost cockpit with responsive card/lane layouts. Verification: Dashboard inline scripts parsed successfully; `npm.cmd run build` passed; targeted Dashboard Skill Factory UI/API, token UI, and Cost API tests passed 7/7.
 - 2026-06-21: Corrected Cost Center DOM placement so the page lives inside the standard Dashboard main content wrapper, then refined the Cost cockpit into a balanced top-signal, filter, event-lane, insight-stack, and policy-editor layout. Verification: inline Dashboard scripts parsed successfully, content-order probe confirmed Cost is inside `.main-wrapper`, `npm.cmd run build` passed, and targeted Dashboard Cost/API/token UI tests passed 6/6.
 - 2026-06-21: Added Dashboard Issue Tracker baseline with configurable stage blocks, task type templates, issue creation, stage transition/comment APIs, activity stream, agent DM prompts, and workstation cards. Verification: `npm.cmd run build` passed; `node --import tsx --test tests/dashboard-issue-tracker-api.test.ts` passed; inline Dashboard scripts parsed successfully; `npm.cmd run docs:gate` passed 141 checks.
+- 2026-07-18: Added the Issue Tracker task-decision candidate API and advisory Cost Center strategy-decision API. The former ranks only local issue/activity references and stays observation-only; the latter projects immutable schema-selection events and cannot alter runtime policy. Verification: `npm.cmd run build` passed; targeted Issue Tracker and Cost API tests passed.
+- 2026-07-18: Added Dashboard panels for the observation-only task-decision lookup and advisory strategy-decision records. The panels expose no raw evidence and provide no automatic runtime action. Verification: Dashboard script parse, build, targeted API tests, and docs gate pending this update.
 
 ## Risks / Open Questions
+
+- The Issue Tracker currently owns local operator workflow state. Tool-quality routing must not bypass its stage transitions or create agent DM prompts without an explicit owner/stage mapping.
+- The Dashboard should remain a control plane: it presents evidence and routes work, but it must not become the runtime executor or store unredacted tool payloads.
 
 - Room state is process-local; refresh can recover active agents from the current process but not from a restart.
 - Room message success depends on local model credentials.

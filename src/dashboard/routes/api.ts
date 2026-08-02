@@ -48,10 +48,17 @@ import {
   validateCostBudgetPolicyDocument,
 } from '../../utils/cost-budget-policy';
 import { IssueTrackerStore } from '../issue-tracker-store';
+import { queryTaskDecisionCandidates } from '../../utils/task-decision-retrieval';
+import { ToolQualityStore } from '../../utils/tool-quality-store';
+import { ExecutionRunStore, ExecutionRunStatus } from '../../core/execution-run-store';
+import { RestrictedWorkflowDefinition, RestrictedWorkflowExecutor } from '../../workflow/restricted-workflow-executor';
+import { RestrictedDagDefinition, RestrictedDagExecutor } from '../../workflow/restricted-dag-executor';
+import { RestrictedDagTemplateStore } from '../../workflow/restricted-dag-template-store';
+import { ToolManager } from '../../tools/tool-manager';
 // import { ReportGenerator } from '../../utils/report-generator';
 // import { LogUploader } from '../../utils/log-uploader';
 
-const DASHBOARD_PAGES = new Set(['services', 'room', 'pet', 'config', 'skills', 'roles', 'store', 'governance', 'cost', 'skill-factory', 'issues']);
+const DASHBOARD_PAGES = new Set(['services', 'room', 'command', 'pet', 'config', 'skills', 'roles', 'store', 'governance', 'cost', 'skill-factory', 'issues']);
 const AUDIT_LOG_ROOT = path.join('logs', 'sessions');
 const DEFAULT_AUDIT_LIMIT = 100;
 const MAX_AUDIT_LIMIT = 500;
@@ -63,6 +70,7 @@ const DISABLED_SKILL_SUFFIX = '.disabled';
 const SAFE_INSTALL_DIR_PATTERN = /^[a-z0-9][a-z0-9._-]{0,80}$/i;
 const SAFE_DEPENDENCY_PATTERN = /^(?:@[\w.-]+\/)?[\w.-]+(?:@[\w.*~^><=| -]+)?$/;
 const GITHUB_REPO_PATTERN = /^(?:https:\/\/github\.com\/|git\+https:\/\/github\.com\/)?([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?\/?$/;
+const MAX_SKILL_REGISTRY_TEXT_LENGTH = 320;
 let dashboardNavigationRequest: { id: number; page: string; createdAt: number } | null = null;
 let dashboardNavigationRequestId = 0;
 
@@ -148,6 +156,54 @@ function normalizeGitHubRepoUrl(input: unknown): { owner: string; repo: string; 
   };
 }
 
+function environmentFlag(name: string): boolean {
+  return process.env[name]?.trim().toLowerCase() === 'true';
+}
+
+function trustedSkillOwners(): Set<string> {
+  return new Set((process.env.XIAOBA_SKILL_TRUSTED_GITHUB_OWNERS || '')
+    .split(',')
+    .map(owner => owner.trim().toLowerCase())
+    .filter(Boolean));
+}
+
+function isTrustedGitHubRepository(repo: unknown): boolean {
+  try {
+    const parsed = normalizeGitHubRepoUrl(repo);
+    return trustedSkillOwners().has(parsed.owner.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+interface SkillRegistryEntry {
+  name: string;
+  repo: string;
+  dir?: string;
+  description?: string;
+  category?: string;
+  recommended?: boolean;
+}
+
+function normalizeRegistryEntry(value: unknown, source: 'local' | 'remote'): SkillRegistryEntry | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const raw = value as Record<string, unknown>;
+  const name = typeof raw.name === 'string' ? raw.name.trim() : '';
+  const repo = typeof raw.repo === 'string' ? raw.repo.trim() : '';
+  if (!SAFE_INSTALL_DIR_PATTERN.test(name) || !repo) return null;
+  if (repo !== 'local' && !isTrustedGitHubRepository(repo)) return null;
+  if (source === 'remote' && repo === 'local') return null;
+  const dir = typeof raw.dir === 'string' && raw.dir.trim() ? raw.dir.trim() : undefined;
+  if (dir && (!SAFE_INSTALL_DIR_PATTERN.test(dir) || dir.includes('..'))) return null;
+  const description = typeof raw.description === 'string'
+    ? raw.description.trim().slice(0, MAX_SKILL_REGISTRY_TEXT_LENGTH)
+    : undefined;
+  const category = typeof raw.category === 'string'
+    ? raw.category.trim().slice(0, 80)
+    : undefined;
+  return { name, repo, dir, description, category, recommended: raw.recommended === true };
+}
+
 function normalizeDashboardPage(value: unknown): string | null {
   const page = typeof value === 'string' ? value.trim() : '';
   return DASHBOARD_PAGES.has(page) ? page : null;
@@ -201,6 +257,7 @@ interface ToolAuditEvent {
   userId?: string;
   agentId?: string;
   taskId?: string;
+  runId?: string;
   roleName?: string;
   resourceScope?: string;
   resourceType?: string;
@@ -286,6 +343,7 @@ function collectToolAuditEvents(query: any = {}): { events: ToolAuditEvent[]; sc
           userId: audit.userId,
           agentId: audit.agentId,
           taskId: audit.taskId,
+          runId: audit.runId,
           roleName: audit.roleName,
           resourceScope: audit.resourceScope,
           resourceType: audit.resourceType,
@@ -304,6 +362,7 @@ function collectToolAuditEvents(query: any = {}): { events: ToolAuditEvent[]; sc
         if (!matchesAuditFilter(event.resourceType, query.resourceType)) continue;
         if (!matchesAuditFilter(event.resourceAction, query.resourceAction)) continue;
         if (!matchesAuditFilter(event.resourceSensitivity, query.resourceSensitivity)) continue;
+        if (!matchesAuditFilter(event.runId, query.runId)) continue;
         events.push(event);
       }
     }
@@ -579,10 +638,12 @@ async function queryCostBusinessKpis(query: any): Promise<any> {
     totalEvents: result.total,
     filters: normalized,
     kpis: {
-      totalTokens: Number(totals.totalTokens || 0),
+      // Only provider_usage carries billable, provider-reported token usage.
+      // Prompt estimates are planning telemetry and must not inflate this KPI.
+      totalTokens: Number(totals.actualProviderTokens || 0),
       estimatedCostUsd: Number(totals.estimatedCostUsd || 0),
       providerCalls,
-      avgTokensPerProviderCall: providerCalls ? Math.round(Number(totals.totalTokens || 0) / providerCalls) : 0,
+      avgTokensPerProviderCall: providerCalls ? Math.round(Number(totals.actualProviderTokens || 0) / providerCalls) : 0,
       budgetWarnings,
       budgetBlocks,
       savedToolDefinitionTokens: Number(totals.savedToolDefinitionTokens || 0),
@@ -624,7 +685,7 @@ function buildCostQualityRows(events: any[]): any[] {
       turns: new Set<number>(),
     };
     row.events += 1;
-    row.totalTokens += Number(event.totalTokens || event.estimatedPromptTokens || 0);
+    row.totalTokens += event.eventType === 'provider_usage' ? Number(event.totalTokens || 0) : 0;
     row.estimatedCostUsd += Number(event.estimatedCostUsd || 0);
     row.savedToolDefinitionTokens += Number(event.savedToolDefinitionTokens || 0);
     row.savedChars += Number(event.savedChars || 0);
@@ -817,20 +878,7 @@ export function createCostCenterRouter(): Router {
 
   router.get('/cost/alerts', async (req, res) => {
     try {
-      const result = await CostEventStore.query({
-        tenantId: asQueryString(req.query.tenantId),
-        workspaceId: asQueryString(req.query.workspaceId),
-        userId: asQueryString(req.query.userId),
-        provider: asQueryString(req.query.provider),
-        model: asQueryString(req.query.model),
-        eventType: 'budget_decision',
-        roleName: asQueryString(req.query.roleName),
-        skillName: asQueryString(req.query.skillName),
-        from: asQueryString(req.query.from),
-        to: asQueryString(req.query.to),
-        limit: Number(req.query.limit || 100),
-        offset: Number(req.query.offset || 0),
-      });
+      const result = await CostEventStore.query(normalizeCostQuery({ ...req.query, eventType: 'budget_decision' }));
       res.json(result);
     } catch (e: any) {
       res.status(500).json({ error: e.message });
@@ -880,6 +928,42 @@ export function createCostCenterRouter(): Router {
         return;
       }
       res.json(result);
+    } catch (e: any) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  router.get('/cost/strategy-decisions', async (req, res) => {
+    try {
+      const result = await CostEventStore.query({
+        ...normalizeCostQuery(req.query),
+        eventType: 'tool_schema_selection',
+      });
+      res.json({
+        mode: 'advisory',
+        notice: 'These are immutable observability records. They do not automatically change tool permissions, budget policy, or retry behavior.',
+        backend: result.backend,
+        total: result.total,
+        decisions: result.events.map(event => {
+          let metadata: Record<string, unknown> = {};
+          try { metadata = JSON.parse(event.metadataJson || '{}'); } catch {}
+          return {
+            eventId: event.eventId,
+            timestamp: event.timestamp,
+            tenantId: event.tenantId,
+            workspaceId: event.workspaceId,
+            roleName: event.roleName,
+            skillName: event.skillName,
+            runId: event.runId,
+            turn: event.turn,
+            selectionMode: metadata.selectionMode || 'unknown',
+            selectionReason: metadata.selectionReason || 'unknown',
+            fullToolCount: metadata.fullToolCount || 0,
+            selectedToolCount: metadata.selectedToolCount || 0,
+            savedToolDefinitionTokens: event.savedToolDefinitionTokens,
+          };
+        }),
+      });
     } catch (e: any) {
       res.status(500).json({ error: e.message });
     }
@@ -1057,12 +1141,27 @@ export function createSkillFactoryRouter(): Router {
 export function createIssueTrackerRouter(): Router {
   const router = Router();
   const store = new IssueTrackerStore();
+  const runs = new ExecutionRunStore();
+  const workflowExecutor = new RestrictedWorkflowExecutor(new ToolManager(), runs);
+  const dagExecutor = new RestrictedDagExecutor(new ToolManager(), runs);
+  const dagTemplates = new RestrictedDagTemplateStore();
 
   router.get('/issues/tracker', (_req, res) => {
     try {
       res.json(store.snapshot());
     } catch (e: any) {
       res.status(500).json({ error: e.message });
+    }
+  });
+
+  router.get('/issues/decision-retrieval', (req, res) => {
+    try {
+      const query = safeQueryString(req.query.query);
+      if (!query) throw new Error('query is required');
+      const snapshot = store.snapshot();
+      res.json(queryTaskDecisionCandidates(snapshot, query, safeQueryNumber(req.query.limit) || 5));
+    } catch (e: any) {
+      res.status(400).json({ error: e.message });
     }
   });
 
@@ -1121,6 +1220,333 @@ export function createIssueTrackerRouter(): Router {
     }
   });
 
+  router.post('/issues/:issueId/handoff-observations', (req, res) => {
+    try {
+      res.status(201).json(store.recordTaskHandoffObservation({
+        issueId: req.params.issueId,
+        kind: req.body?.kind,
+        message: req.body?.message,
+        evidenceRef: req.body?.evidenceRef,
+        actorId: safeBodyString(req.body?.actorId) || 'dashboard',
+      }));
+    } catch (e: any) {
+      res.status(400).json({ error: e.message });
+    }
+  });
+
+  router.get('/issues/decision-cards', (_req, res) => {
+    try {
+      res.json({ cards: store.listTaskDecisionCards(), mode: 'evaluation_only', notice: 'Decision cards are Reviewer-validated evaluation records, not model context or task memory.' });
+    } catch (e: any) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  router.post('/issues/:issueId/decision-cards', (req, res) => {
+    try {
+      res.status(201).json(store.recordTaskDecisionCard({
+        issueId: req.params.issueId,
+        sourceObservationId: req.body?.sourceObservationId,
+        evidenceRef: req.body?.evidenceRef,
+        query: req.body?.query,
+        decisionSummary: req.body?.decisionSummary,
+        baselineOutcome: req.body?.baselineOutcome,
+        cardAssistedOutcome: req.body?.cardAssistedOutcome,
+        reviewerVerdict: req.body?.reviewerVerdict,
+        reviewerId: safeBodyString(req.body?.reviewerId) || 'reviewer-cat',
+      }));
+    } catch (e: any) {
+      res.status(400).json({ error: e.message });
+    }
+  });
+
+  router.get('/issues/:issueId/handoffs', (req, res) => {
+    try {
+      res.json({ issueId: req.params.issueId, handoffs: store.listRoleHandoffs(req.params.issueId) });
+    } catch (e: any) {
+      res.status(400).json({ error: e.message });
+    }
+  });
+
+  router.post('/issues/:issueId/handoffs', (req, res) => {
+    try {
+      res.status(201).json(store.recordRoleHandoff({
+        issueId: req.params.issueId,
+        fromRole: req.body?.fromRole,
+        toRole: req.body?.toRole,
+        messageId: req.body?.messageId,
+        runId: safeBodyString(req.body?.runId),
+        evidenceRef: req.body?.evidenceRef,
+        status: req.body?.status,
+        summary: req.body?.summary,
+        openRisk: safeBodyString(req.body?.openRisk),
+        reviewerDecision: req.body?.reviewerDecision,
+        actorId: safeBodyString(req.body?.actorId),
+      }));
+    } catch (e: any) {
+      res.status(400).json({ error: e.message });
+    }
+  });
+
+  router.get('/runs', async (req, res) => {
+    try {
+      const status = safeQueryString(req.query.status) as ExecutionRunStatus | undefined;
+      res.json({ runs: await runs.list({ issueId: safeQueryString(req.query.issueId), status, limit: safeQueryNumber(req.query.limit) }) });
+    } catch (e: any) {
+      res.status(400).json({ error: e.message });
+    }
+  });
+
+  router.get('/runs/:runId', async (req, res) => {
+    const run = await runs.get(req.params.runId);
+    if (!run) return res.status(404).json({ error: 'execution run not found' });
+    const quality = new ToolQualityStore().list({ runId: run.runId, limit: 200 }).findings;
+    let audit: unknown[] = collectToolAuditEvents({ runId: run.runId, limit: 200 }).events;
+    let costEvents: unknown[] = [];
+    try {
+      const costs = await CostEventStore.query({ runId: run.runId, limit: 200 });
+      costEvents = costs.events;
+    } catch {
+      // Cost is an observability attachment; a failed optional store must not hide the run itself.
+    }
+    try {
+      audit = (await ToolAuditStore.query({ runId: run.runId, limit: 200 })).events;
+    } catch {
+      // JSONL audit fallback above remains available when the optional MySQL backend is absent.
+    }
+      res.json({ run, events: await runs.events(run.runId), quality, audit, costEvents });
+  });
+
+  router.post('/issues/:issueId/runs', async (req, res) => {
+    try {
+      const { issue, stage } = store.activeStage(req.params.issueId);
+      if (stage.ownerKind !== 'agent') throw new Error('Only an active agent-owned stage can start execution.');
+      const workflow = req.body?.workflow as RestrictedWorkflowDefinition;
+      if (!workflow || typeof workflow !== 'object') throw new Error('restricted workflow is required.');
+      workflowExecutor.validate(workflow);
+      const run = await runs.create({
+        source: 'issue_stage',
+        title: `${issue.title}: ${stage.name}`,
+        issueId: issue.id,
+        stageId: stage.id,
+        workflowId: workflow.id,
+        task: issue.description || issue.title,
+        identity: { tenantId: 'local', workspaceId: 'dashboard', userId: 'dashboard', agentId: stage.ownerId, roleName: stage.ownerId, taskId: issue.id },
+      });
+      store.recordExecutionRun({ issueId: issue.id, stageId: stage.id, runId: run.runId, status: run.status, message: `Created execution run ${run.runId}.` });
+      const completed = await workflowExecutor.execute(run.runId, workflow, {
+        workingDirectory: process.cwd(),
+        allowedToolNames: undefined,
+      });
+      store.recordExecutionRun({ issueId: issue.id, stageId: stage.id, runId: completed.runId, status: completed.status, message: `Execution run ${completed.runId} finished as ${completed.status}.` });
+      res.status(201).json(completed);
+    } catch (e: any) {
+      res.status(400).json({ error: e.message });
+    }
+  });
+
+  router.post('/runs/:runId/resume', async (req, res) => {
+    try {
+      const run = await runs.get(req.params.runId);
+      if (!run) throw new Error('execution run not found');
+      const workflow = req.body?.workflow as RestrictedWorkflowDefinition;
+      if (!workflow || typeof workflow !== 'object') throw new Error('restricted workflow is required.');
+      const completed = await workflowExecutor.execute(run.runId, workflow, { workingDirectory: process.cwd() });
+      if (completed.issueId && completed.stageId) {
+        store.recordExecutionRun({ issueId: completed.issueId, stageId: completed.stageId, runId: completed.runId, status: completed.status, message: `Execution run ${completed.runId} resumed and finished as ${completed.status}.` });
+      }
+      res.json(completed);
+    } catch (e: any) {
+      res.status(400).json({ error: e.message });
+    }
+  });
+
+  router.post('/workflows/dags/validate', (req, res) => {
+    try {
+      const dag = req.body?.dag as RestrictedDagDefinition;
+      const orderedNodes = dagExecutor.validate(dag);
+      res.json({ ok: true, orderedNodeIds: orderedNodes.map(node => node.id) });
+    } catch (e: any) {
+      res.status(400).json({ error: e.message });
+    }
+  });
+
+  router.get('/workflows/dags/templates', async (_req, res) => {
+    res.json({ templates: await dagTemplates.list() });
+  });
+
+  router.put('/workflows/dags/templates/:templateId', async (req, res) => {
+    try {
+      const dag = req.body?.dag as RestrictedDagDefinition;
+      dagExecutor.validate(dag);
+      if (dag.id !== req.params.templateId) throw new Error('template id must match dag.id.');
+      res.json(await dagTemplates.save({ id: req.params.templateId, title: req.body?.title || dag.title, description: req.body?.description, dag }));
+    } catch (e: any) { res.status(400).json({ error: e.message }); }
+  });
+
+  router.post('/workflows/dags/templates/:templateId/runs', async (req, res) => {
+    try {
+      const template = await dagTemplates.get(req.params.templateId);
+      if (!template) throw new Error(`Unknown DAG template: ${req.params.templateId}`);
+      const orderedNodes = dagExecutor.validate(template.dag);
+      const run = await runs.create({ source: 'workflow', title: template.title, workflowId: template.id, task: `Restricted DAG template with ${orderedNodes.length} nodes.`, identity: { tenantId: 'local', workspaceId: 'dashboard', userId: 'dashboard' } });
+      res.status(201).json(await dagExecutor.execute(run.runId, template.dag, { workingDirectory: process.cwd() }));
+    } catch (e: any) { res.status(400).json({ error: e.message }); }
+  });
+
+  router.post('/runs/:runId/approval', async (req, res) => {
+    try {
+      const decision = req.body?.decision;
+      if (decision !== 'approved' && decision !== 'rejected') throw new Error('approval decision must be approved or rejected.');
+      const decided = await runs.decideApproval(req.params.runId, { decision, decidedBy: req.body?.actorId || 'dashboard', comment: req.body?.comment });
+      if (decision === 'rejected') return res.json(decided);
+      const template = decided.workflowId ? await dagTemplates.get(decided.workflowId) : undefined;
+      if (!template) throw new Error('Approved run has no persisted DAG template for recovery.');
+      res.json(await dagExecutor.execute(decided.runId, template.dag, { workingDirectory: process.cwd() }));
+    } catch (e: any) { res.status(400).json({ error: e.message }); }
+  });
+
+  router.post('/workflows/dags/runs', async (req, res) => {
+    try {
+      const dag = req.body?.dag as RestrictedDagDefinition;
+      const orderedNodes = dagExecutor.validate(dag);
+      if (dag.nodes.some(node => node.kind === 'approval')) throw new Error('Approval-gated DAGs must be saved as a template before running.');
+      const run = await runs.create({
+        source: 'workflow',
+        title: dag.title,
+        workflowId: dag.id,
+        task: `Restricted DAG with ${orderedNodes.length} nodes.`,
+        identity: { tenantId: 'local', workspaceId: 'dashboard', userId: 'dashboard' },
+      });
+      const completed = await dagExecutor.execute(run.runId, dag, { workingDirectory: process.cwd() });
+      res.status(201).json(completed);
+    } catch (e: any) {
+      res.status(400).json({ error: e.message });
+    }
+  });
+
+  return router;
+}
+
+export function createToolQualityRouter(): Router {
+  const router = Router();
+  const findings = new ToolQualityStore();
+  const issues = new IssueTrackerStore();
+
+  router.get('/tool-quality/findings', (req, res) => {
+    try {
+      res.json(findings.list({
+        toolName: safeQueryString(req.query.toolName),
+        outcome: safeQueryString(req.query.outcome),
+        category: safeQueryString(req.query.category),
+        severity: safeQueryString(req.query.severity),
+        tenantId: safeQueryString(req.query.tenantId),
+        workspaceId: safeQueryString(req.query.workspaceId),
+        routed: safeQueryString(req.query.routed),
+        limit: safeQueryNumber(req.query.limit),
+        offset: safeQueryNumber(req.query.offset),
+      }));
+    } catch (e: any) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  router.get('/tool-quality/scorecards', (req, res) => {
+    try {
+      res.json({ scorecards: findings.scorecards({
+        toolName: safeQueryString(req.query.toolName),
+        tenantId: safeQueryString(req.query.tenantId),
+        workspaceId: safeQueryString(req.query.workspaceId),
+        limit: safeQueryNumber(req.query.limit),
+      }) });
+    } catch (e: any) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  router.get('/tool-quality/p3-gate', (req, res) => {
+    try {
+      const allFindings = findings.list({ limit: 500 }).findings;
+      const activity = issues.listP3Evidence();
+      const observations = activity.filter(event => event.type === 'task_handoff_observation' && event.metadata?.confirmed === true);
+      const decisionCards = issues.listTaskDecisionCards();
+      const improvedDecisionCards = decisionCards.filter(card => card.reviewerVerdict === 'improved');
+      const identities = new Set(allFindings.map(finding => finding.identity.taskId || finding.identity.sessionId).filter(Boolean));
+      const timestamps = allFindings.map(finding => Date.parse(finding.occurredAt)).filter(Number.isFinite);
+      const observationKinds = Object.fromEntries(['handoff_missing_context', 'retrieval_miss', 'duplicate_diagnosis', 'issue_reopened']
+        .map(kind => [kind, observations.filter(event => event.metadata?.observationKind === kind).length]));
+      const observationSpanDays = timestamps.length > 1 ? Math.floor((Math.max(...timestamps) - Math.min(...timestamps)) / 86400000) : 0;
+      const criteria = {
+        findings: { current: allFindings.length, required: 100, met: allFindings.length >= 100 },
+        identities: { current: identities.size, required: 20, met: identities.size >= 20 },
+        days: { current: observationSpanDays, required: 14, met: observationSpanDays >= 14 },
+        handoffOrRetrievalMisses: { current: Number(observationKinds.handoff_missing_context) + Number(observationKinds.retrieval_miss), required: 5, met: Number(observationKinds.handoff_missing_context) + Number(observationKinds.retrieval_miss) >= 5 },
+        duplicateOrReopened: { current: Number(observationKinds.duplicate_diagnosis) + Number(observationKinds.issue_reopened), required: 3, met: Number(observationKinds.duplicate_diagnosis) + Number(observationKinds.issue_reopened) >= 3 },
+        validatedDecisionCards: { current: improvedDecisionCards.length, required: 5, met: improvedDecisionCards.length >= 5 },
+      };
+      const numericEvidenceMet = Object.values(criteria).every(item => item.met);
+      res.json({
+        status: numericEvidenceMet ? 'manual_review_required' : 'observing',
+        criteria,
+        observations: { total: observations.length, byKind: observationKinds },
+        decisionCards: { total: decisionCards.length, improved: improvedDecisionCards.length, cards: decisionCards },
+        automaticTaskMemory: {
+          enabled: false,
+          reason: numericEvidenceMet
+            ? 'Manual privacy/retention approval and an explicit implementation decision are still required.'
+            : 'P3 real-sample and value-validation criteria are not met; automatic task memory remains disabled.',
+        },
+        manualRequirements: ['retrieval baseline', 'privacy and retention proposal', 'explicit implementation approval'],
+      });
+    } catch (e: any) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  router.post('/tool-quality/findings/:findingId/route', (req, res) => {
+    try {
+      const finding = findings.get(req.params.findingId);
+      if (!finding) throw new Error(`Unknown tool quality finding: ${req.params.findingId}`);
+      const requestedIssueId = safeBodyString(req.body?.issueId);
+      if (finding.issueId && !requestedIssueId) {
+        const existingIssue = issues.snapshot().issues.find(item => item.id === finding.issueId);
+        if (!existingIssue) throw new Error(`Routed issue no longer exists: ${finding.issueId}`);
+        res.json({ finding, issue: existingIssue });
+        return;
+      }
+      const issue = requestedIssueId
+        ? issues.snapshot().issues.find(item => item.id === requestedIssueId)
+        : issues.createIssue({
+          title: `[Tool quality] ${finding.toolName}: ${finding.category}`,
+          description: `Finding ${finding.id}; eventKey=${finding.eventKey}; evidence=${finding.evidence.ledgerRef || finding.evidence.rawRef || 'unavailable'}`,
+          typeId: safeBodyString(req.body?.typeId) || 'tracking',
+          assigneeKind: 'agent',
+          assigneeId: safeBodyString(req.body?.assigneeId) || 'inspector-cat',
+        });
+      if (!issue) throw new Error(`Unknown issue: ${requestedIssueId}`);
+      res.status(requestedIssueId ? 200 : 201).json({ finding: findings.route(finding.id, issue.id), issue });
+    } catch (e: any) {
+      res.status(400).json({ error: e.message });
+    }
+  });
+
+  router.post('/tool-quality/findings/:findingId/review', (req, res) => {
+    try {
+      const finding = findings.get(req.params.findingId);
+      if (!finding?.issueId) throw new Error('Finding must be routed before review');
+      const status = safeBodyString(req.body?.status);
+      if (status !== 'closed' && status !== 'reopened') throw new Error('status must be closed or reopened');
+      const actorId = safeBodyString(req.body?.actorId) || 'reviewer-cat';
+      const comment = safeBodyString(req.body?.comment) || `Reviewer marked finding ${status}`;
+      const issue = status === 'closed'
+        ? issues.transition(finding.issueId, 'close', actorId, comment)
+        : issues.reopen(finding.issueId, actorId, comment);
+      res.json({ finding: findings.review(finding.id, status, actorId), issue });
+    } catch (e: any) {
+      res.status(400).json({ error: e.message });
+    }
+  });
+
   return router;
 }
 
@@ -1170,6 +1596,7 @@ export function createApiRouter(serviceManager: ServiceManager, options: Dashboa
   router.use(createCostCenterRouter());
   router.use(createSkillFactoryRouter());
   router.use(createIssueTrackerRouter());
+  router.use(createToolQualityRouter());
 
   // ==================== 总览 ====================
 
@@ -1523,15 +1950,26 @@ export function createApiRouter(serviceManager: ServiceManager, options: Dashboa
   router.post('/store/install', async (req, res) => {
     try {
       const { name, repo, dir } = req.body;
+      const requestedName = typeof name === 'string' ? name.trim() : '';
+      const requestedRepo = typeof repo === 'string' ? repo.trim() : '';
+      const requestedDir = normalizeInstallDirName(dir, requestedName);
+      const registry = mergeRegistries(loadRegistry(), await fetchRemoteRegistry());
+      const approved = registry.find(entry => entry.name === requestedName && entry.repo === requestedRepo);
+      if (!approved) {
+        return res.status(403).json({ error: 'Skill is not present in the trusted registry.' });
+      }
+      if (requestedDir !== normalizeInstallDirName(approved.dir, approved.name)) {
+        return res.status(400).json({ error: 'Skill install directory must match the trusted registry entry.' });
+      }
       const skillsPath = PathResolver.getSkillsPath();
-      const installDirName = normalizeInstallDirName(dir, name);
+      const installDirName = normalizeInstallDirName(approved.dir, approved.name);
       const targetDir = resolveSkillInstallDir(skillsPath, installDirName);
 
       if (fs.existsSync(targetDir)) {
         return res.status(400).json({ error: `Skill "${name}" 已存在` });
       }
 
-      if (repo === 'local') {
+      if (approved.repo === 'local') {
         return res.json({ ok: true, message: 'Skill already bundled' });
       }
 
@@ -1539,7 +1977,7 @@ export function createApiRouter(serviceManager: ServiceManager, options: Dashboa
       const warnings: string[] = [];
 
       // 优先用 ZIP 下载（不需要 git），失败时回退 git clone
-      const installed = await installFromGitHub(repo, targetDir, warnings);
+      const installed = await installFromGitHub(approved.repo, targetDir, warnings);
       if (!installed) {
         return res.status(500).json({ error: 'Skill 安装失败，请检查 URL 是否正确' });
       }
@@ -1565,6 +2003,12 @@ export function createApiRouter(serviceManager: ServiceManager, options: Dashboa
       if (!url) return res.status(400).json({ error: 'URL is required' });
 
       const repoInfo = normalizeGitHubRepoUrl(url);
+      if (!environmentFlag('XIAOBA_SKILL_MANUAL_INSTALL_ENABLED')) {
+        return res.status(403).json({ error: 'Manual GitHub skill installation is disabled. Publish the skill through the trusted registry instead.' });
+      }
+      if (!isTrustedGitHubRepository(repoInfo.url)) {
+        return res.status(403).json({ error: 'GitHub skill owner is not trusted by this deployment.' });
+      }
       const repoName = normalizeInstallDirName(repoInfo.repo, repoInfo.repo);
 
       const skillsPath = PathResolver.getSkillsPath();
@@ -1686,33 +2130,42 @@ let remoteRegistryCache: any[] | null = null;
 let remoteRegistryCacheTime = 0;
 const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
-function loadRegistry(): any[] {
+function loadRegistry(): SkillRegistryEntry[] {
   const registryPath = path.join(process.cwd(), 'skill-registry.json');
   if (!fs.existsSync(registryPath)) return [];
-  return JSON.parse(fs.readFileSync(registryPath, 'utf-8'));
+  const parsed = JSON.parse(fs.readFileSync(registryPath, 'utf-8'));
+  return Array.isArray(parsed)
+    ? parsed.map(entry => normalizeRegistryEntry(entry, 'local')).filter((entry): entry is SkillRegistryEntry => Boolean(entry))
+    : [];
 }
 
-function fetchRemoteRegistry(): Promise<any[]> {
+function fetchRemoteRegistry(): Promise<SkillRegistryEntry[]> {
   return new Promise((resolve) => {
+    if (!environmentFlag('XIAOBA_SKILL_REMOTE_REGISTRY_ENABLED')) return resolve([]);
     // Use cache if fresh
     if (remoteRegistryCache && (Date.now() - remoteRegistryCacheTime < CACHE_TTL)) {
       return resolve(remoteRegistryCache);
     }
 
-    const doFetch = (url: string, redirects: number = 0) => {
-      if (redirects > 5) return resolve([]);
-      const protocol = url.startsWith('https') ? https : http;
+    const doFetch = (url: string) => {
+      let target: URL;
+      try {
+        target = new URL(url);
+      } catch {
+        return resolve([]);
+      }
+      if (target.protocol !== 'https:' || target.hostname !== 'raw.githubusercontent.com') return resolve([]);
+      const protocol = https;
       const req = protocol.get(url, { timeout: 8000 }, (res) => {
-        if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-          return doFetch(res.headers.location, redirects + 1);
-        }
         if (res.statusCode !== 200) { return resolve([]); }
         let data = '';
         res.on('data', (chunk: Buffer) => { data += chunk.toString(); });
         res.on('end', () => {
           try {
             const parsed = JSON.parse(data);
-            remoteRegistryCache = Array.isArray(parsed) ? parsed : [];
+            remoteRegistryCache = Array.isArray(parsed)
+              ? parsed.map(entry => normalizeRegistryEntry(entry, 'remote')).filter(Boolean)
+              : [];
             remoteRegistryCacheTime = Date.now();
             resolve(remoteRegistryCache);
           } catch { resolve([]); }
@@ -1725,8 +2178,8 @@ function fetchRemoteRegistry(): Promise<any[]> {
   });
 }
 
-function mergeRegistries(local: any[], remote: any[]): any[] {
-  const map = new Map<string, any>();
+function mergeRegistries(local: SkillRegistryEntry[], remote: SkillRegistryEntry[]): SkillRegistryEntry[] {
+  const map = new Map<string, SkillRegistryEntry>();
   for (const entry of local) map.set(entry.name, entry);
   for (const entry of remote) {
     if (!map.has(entry.name)) map.set(entry.name, entry);

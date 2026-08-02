@@ -44,6 +44,7 @@ describe('Dashboard policy API', () => {
   afterEach(async () => {
     if (server) await new Promise(resolve => server!.close(resolve));
     server = null;
+    await ToolAuditStore.close();
     process.chdir(originalCwd);
     if (testRoot) fs.rmSync(testRoot, { recursive: true, force: true });
     if (originalPolicyPath === undefined) delete process.env.XIAOBA_TOOL_POLICY_PATH;
@@ -170,7 +171,7 @@ describe('Dashboard policy API', () => {
     ToolAuditStore.setMysqlModuleForTest({
       createPool: () => ({
         execute: async (sql: string) => {
-          if (/SQL_CALC_FOUND_ROWS/.test(sql)) {
+          if (/FROM xiaoba_tool_authorization_audit[\s\S]*ORDER BY occurred_at DESC/.test(sql)) {
             return [[{
               audit_id: 'audit-1',
               occurred_at: '2026-06-20 01:00:01.000',
@@ -201,7 +202,7 @@ describe('Dashboard policy API', () => {
               metadata_json: '{}',
             }]];
           }
-          if (/FOUND_ROWS/.test(sql)) return [[{ total: 7 }]];
+          if (/SELECT COUNT\(\*\) AS total/.test(sql)) return [[{ total: 7 }]];
           if (/GROUP BY decision/.test(sql)) return [[{ label: 'denied', count: 6 }, { label: 'allowed', count: 1 }]];
           if (/GROUP BY tool_name/.test(sql)) return [[{ label: 'execute_shell', count: 6 }]];
           if (/GROUP BY policy_id/.test(sql)) return [[{ label: 'tenant-rbac:tenant:tenant-a:deny', count: 6 }]];

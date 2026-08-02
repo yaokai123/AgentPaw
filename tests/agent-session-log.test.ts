@@ -8,6 +8,7 @@ import { ToolManager } from '../src/tools/tool-manager';
 import { Logger } from '../src/utils/logger';
 import { ChatResponse, Message } from '../src/types';
 import { ToolDefinition } from '../src/types/tool';
+import { closeRuntimeResources } from '../src/utils/runtime-resource-manager';
 
 class ScriptedAIService {
   constructor(private readonly response: ChatResponse) {}
@@ -65,7 +66,8 @@ describe('AgentSession session log alignment', () => {
     Logger.setSilentMode(true);
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    await closeRuntimeResources({ resetSingletons: true });
     Logger.setSilentMode(false);
     process.chdir(originalCwd);
     if (testRoot && fs.existsSync(testRoot)) {

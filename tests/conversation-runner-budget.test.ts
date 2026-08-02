@@ -41,7 +41,8 @@ class EmptyToolExecutor implements ToolExecutor {
 }
 
 describe('ConversationRunner cost budget enforcement', () => {
-  afterEach(() => {
+  afterEach(async () => {
+    await CostEventStore.close();
     process.env = { ...previousEnv };
     CostEventStore.setMysqlModuleForTest(null);
   });

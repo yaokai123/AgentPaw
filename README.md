@@ -1,332 +1,195 @@
 <div align="center">
-  <img src="assets/banner.png" alt="XiaoBa Banner" width="100%">
+  <img src="assets/agentpaw-hero.png" alt="AgentPaw — local-first AI agent runtime" width="100%">
 
-  # XiaoBa CLI
+  # AgentPaw
 
-  **一个活在 IM、Dashboard 和本地工作区里的企业级 AI 同事运行时。**
+  **让 AI 智能体走进真实工作现场。**
 
-  把飞书/微信/桌面端/CLI 里的消息、任务、文件、工具、角色、记忆、审计、成本和评测闭环组织成一套可观测、可治理、可扩展的 Agent 平台。
+  面向聊天、代码、文件与长任务的本地优先多智能体运行时。
 
-  [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
-  [![Node](https://img.shields.io/badge/node-%3E%3D18-green.svg)](package.json)
-  [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178c6.svg)](package.json)
-  [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)](package.json)
-  [![Runtime](https://img.shields.io/badge/runtime-IM--native%20Agent-6f42c1.svg)](docs/SPEC.md)
+  [![CI](https://github.com/yaokai123/AgentPaw/actions/workflows/ci.yml/badge.svg)](https://github.com/yaokai123/AgentPaw/actions/workflows/ci.yml)
+  [![License](https://img.shields.io/badge/license-Apache%202.0-5b8cff.svg)](LICENSE)
+  [![Node](https://img.shields.io/badge/Node.js-%E2%89%A518-36b37e.svg)](package.json)
+  [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178c6.svg)](https://www.typescriptlang.org/)
+  [![Local First](https://img.shields.io/badge/runtime-local--first-8b5cf6.svg)](#为什么选择-agentpaw)
 
-  [快速开始](#快速开始) · [项目亮点](#项目亮点) · [AI 同事](#ai-同事) · [Dashboard](#dashboard-产品能力) · [架构](#架构) · [评测](#评测与质量) · [生产部署](#生产部署)
+  [English](README.en.md) · [快速开始](#快速开始) · [架构](#系统架构) · [角色](#内置角色) · [开发文档](docs/SPEC.md)
 </div>
 
 ---
 
-## 项目定位
+## AgentPaw 是什么？
 
-XiaoBa CLI 不是一个简单的聊天机器人，也不是只会在终端里回复的 coding agent。
+AgentPaw 是一个**本地优先、消息原生、证据驱动**的 AI 智能体运行时。它把模型、角色、技能、工具、长期任务、状态、成本与评测组织成一套可观察、可治理、可恢复的工作系统。
 
-它更像一套 **AI 同事操作系统**：
+它不是又一个只会在终端里回答问题的聊天壳。任务可以从 CLI、飞书、微信、Dashboard 或桌面宠物入口开始，由不同职责的 Cat 角色接力完成；执行过程会留下结构化证据，并能通过 replay、verifier 与 scorecard 回放验证。
 
-- 用户可以从飞书、微信、CLI、Dashboard 或桌宠入口发起任务。
-- Runtime 会根据角色、技能、工具权限、会话上下文、长期记忆和当前任务阶段组织执行。
-- EngineerCat、ReviewerCat、InspectorCat、ResearcherCat 等同事可以分工处理开发、审查、巡检和研究任务。
-- Dashboard 提供成本中心、策略治理、审计检索、Skill Factory、Issue Tracker 和 Agent 工位卡。
-- Session、Memory、Evidence、Cost、Audit 可以落到本地文件、Redis、MySQL 或结构化日志链路，支持从个人桌面走向多实例部署。
+> 从一句消息出发，让智能体完成工作，也让每一步工作都可追踪、可复核、可改进。
 
-> XiaoBa 让 AI Agent 从“一个模型回复”进化成“可协作、可治理、可评测、可落地的企业 AI 同事团队”。
+## 为什么选择 AgentPaw？
 
----
-
-## 项目亮点
-
-| 能力 | 说明 |
+| 能力 | AgentPaw 的做法 |
 | --- | --- |
-| IM-native Agent Runtime | 支持 CLI、飞书、微信、Dashboard、桌宠等入口，任务从真实聊天场景发起。 |
-| 多角色 AI 同事 | 内置 EngineerCat、ReviewerCat、InspectorCat、ResearcherCat 等角色，每个角色有独立职责、Prompt、Skill 和 Tool 边界。 |
-| Issue Tracker 工作流 | Dashboard 内置可配置任务阶段积木、任务类型模板、活动流、Agent DM prompt 和工位卡。 |
-| Skill Factory | 支持 Skill 注册、测评、scorecard、发布、回滚、指标与自进化草稿，形成 Skill 生产闭环。 |
-| 企业治理 | 支持 tenant/workspace/user 身份贯穿、RBAC/ABAC policy、Tool 黑白名单、审计检索和 CSV 导出。 |
-| 成本中心 | 聚合 token、模型成本、缓存/工具 schema 节省、预算策略、异常告警、Skill/Role 质量指标。 |
-| 四层证据记忆 | 原始证据、工具摘要、任务画布、轻量 metadata 分层存储，降低上下文膨胀。 |
-| 状态外部化 | 支持 Redis/MySQL opt-in integration lane，便于从本地 CLI 走向多实例服务端部署。 |
-| 产品级评测 | 内置 benchmark/product、skill eval、replay、scorecard、SWE-bench pilot 相关脚本。 |
-| 生产稳定性 | 支持 readiness check、分层测试 lane、超时控制、PM2/Docker 方向、日志与状态检查。 |
+| 🧭 多入口协作 | CLI、飞书、微信、Dashboard、Pet 与 Electron 共享同一个 `AgentSession` 运行时 |
+| 🐾 角色化分工 | EngineerCat 实现、ReviewerCat 验证、InspectorCat 巡检、ResearcherCat 管理长期研究 |
+| 🧰 技能与工具 | 文件、Shell、编辑、消息投递、子智能体及可复用 `SKILL.md` 工作流 |
+| 🧠 状态与记忆 | 本地文件模式开箱即用，可选 Redis/MySQL 支撑多实例和长期状态 |
+| 🔐 治理与隔离 | tenant/workspace/user 身份、RBAC/ABAC、审计、预算与敏感信息脱敏 |
+| 🧪 评测闭环 | trace → episode → case → replay → verifier → scorecard 的可复现评测链路 |
+| 📦 可靠交付 | artifact manifest、DeliveryReceipt、发布门禁与可查询的任务证据 |
 
----
+## 系统架构
+
+```mermaid
+flowchart LR
+    subgraph Surfaces["交互入口"]
+        CLI["CLI"]
+        IM["飞书 / 微信"]
+        UI["Dashboard / Pet / Electron"]
+    end
+
+    subgraph Runtime["AgentPaw Runtime"]
+        Session["AgentSession"]
+        Roles["Roles + Skills"]
+        Tools["Tools + Subagents"]
+        Policy["Identity + Policy + Budget"]
+    end
+
+    subgraph Evidence["状态与证据"]
+        State["File / Redis / MySQL"]
+        Ledger["Logs + Evidence + Receipts"]
+        Eval["Replay + Verifier + Scorecard"]
+    end
+
+    CLI --> Session
+    IM --> Session
+    UI --> Session
+    Session --> Roles --> Tools
+    Session --> Policy
+    Tools --> State
+    Tools --> Ledger
+    Ledger --> Eval
+    Eval -.反馈.-> Roles
+```
+
+架构事实与目标设计以 [`docs/SPEC.md`](docs/SPEC.md) 为准，当前里程碑与验证证据见 [`docs/PLAN.md`](docs/PLAN.md)。
+
+## 内置角色
+
+| 角色 | 职责 | 典型任务 |
+| --- | --- | --- |
+| <img src="dashboard/role-icons/engineer-cat.png" width="36" alt="EngineerCat"> **EngineerCat** | 工程实现 | 分解任务、修改代码、运行验证、交付结果 |
+| <img src="dashboard/role-icons/reviewer-cat.png" width="36" alt="ReviewerCat"> **ReviewerCat** | 回放与验收 | 检查证据、执行 replay、评分、关闭或重开问题 |
+| <img src="dashboard/role-icons/inspector-cat.png" width="36" alt="InspectorCat"> **InspectorCat** | 运行时巡检 | 从日志发现问题并路由给工程角色 |
+| <img src="dashboard/role-icons/researcher-cat.png" width="36" alt="ResearcherCat"> **ResearcherCat** | 长期研究 | 管理实验状态、资料、证据与研究交付物 |
+
+## 一条任务如何完成
+
+```mermaid
+flowchart LR
+    Request["消息 / 任务"] --> Route["角色路由"]
+    Route --> Execute["技能与工具执行"]
+    Execute --> Evidence["记录状态与证据"]
+    Evidence --> Review["ReviewerCat 验证"]
+    Review --> Deliver["回复 / 文件 / 回执"]
+    Review -.不通过.-> Execute
+```
 
 ## 快速开始
 
-### 1. 安装依赖
+### 环境要求
 
-```powershell
-git clone https://github.com/yaokai123/XiaoBa-CLI.git
-cd XiaoBa-CLI
+- Node.js 18 或更高版本
+- npm
+- 一个 OpenAI-compatible 或 Anthropic 模型端点
+
+### 安装
+
+```bash
+git clone https://github.com/yaokai123/AgentPaw.git
+cd AgentPaw
 npm ci
+cp .env.example .env
 ```
 
-如果 Windows 上 npm 缓存目录权限异常，可以临时切换缓存目录：
+Windows PowerShell：
 
 ```powershell
-$env:NPM_CONFIG_CACHE="D:\node\npm-cache"
-npm ci --cache "$env:NPM_CONFIG_CACHE" --prefer-online
-```
-
-### 2. 配置模型
-
-复制环境变量模板：
-
-```powershell
+git clone https://github.com/yaokai123/AgentPaw.git
+Set-Location AgentPaw
+npm ci
 Copy-Item .env.example .env
 ```
 
-OpenAI-compatible / DeepSeek 示例：
+在 `.env` 中填写模型配置：
 
 ```env
 XIAOBA_LLM_PROVIDER=openai
-XIAOBA_LLM_API_BASE=https://api.deepseek.com/v1
+XIAOBA_LLM_API_BASE=https://api.openai.com/v1
 XIAOBA_LLM_API_KEY=your_api_key
-XIAOBA_LLM_MODEL=deepseek-chat
+XIAOBA_LLM_MODEL=your_model
 ```
 
-### 3. 本地运行
+> AgentPaw 保留 `XIAOBA_*` 环境变量与 `xiaoba` CLI 别名，用于兼容已有部署和脚本。
 
-```powershell
+### 运行
+
+```bash
+# 交互式对话
 npm run dev -- chat -i
-```
 
-指定 AI 同事：
-
-```powershell
+# 指定工程角色
 npm run dev -- chat -r engineer-cat -i
-npm run dev -- chat -r reviewer-cat -i
-```
 
-启动 Dashboard：
-
-```powershell
+# 启动 Dashboard（默认 http://127.0.0.1:3800）
 npm run dev -- dashboard
+
+# 启动 Electron 桌面端
+npm run electron:dev
 ```
 
-常用页面：
-
-- `http://127.0.0.1:3800/?page=services`：运行时服务
-- `http://127.0.0.1:3800/?page=room`：多 Agent Room
-- `http://127.0.0.1:3800/?page=issues`：Issue Tracker
-- `http://127.0.0.1:3800/?page=skill-factory`：Skill Factory
-- `http://127.0.0.1:3800/?page=cost`：成本中心
-- `http://127.0.0.1:3800/?page=governance`：策略与审计
-
----
-
-## AI 同事
-
-| AI 同事 | 角色定位 | 典型任务 |
-| --- | --- | --- |
-| <img src="dashboard/role-icons/engineer-cat.png" width="32" alt="EngineerCat"> EngineerCat | 工程实现同事 | 阅读代码、拆解任务、调用 Codex/工具实现、跑验证、输出交付物。 |
-| <img src="dashboard/role-icons/reviewer-cat.png" width="32" alt="ReviewerCat"> ReviewerCat | 审查验收同事 | 审查补丁、复核证据、跑 replay/scorecard、要求返工或关闭任务。 |
-| <img src="dashboard/role-icons/inspector-cat.png" width="32" alt="InspectorCat"> InspectorCat | 运行时巡检同事 | 分析日志、发现故障、创建修复 case、路由给 EngineerCat。 |
-| <img src="dashboard/role-icons/researcher-cat.png" width="32" alt="ResearcherCat"> ResearcherCat | 研究同事 | 长周期调研、论文/资料分析、证据整理和研究交付。 |
-
-角色不是简单 prompt。每个角色都可以绑定独立系统提示词、Role-specific skills、Role-specific tools、权限边界、任务职责和评测规则。
-
----
-
-## Dashboard 产品能力
-
-### Issue Tracker
-
-Dashboard 提供贴近企业研发协作的任务工作流：
-
-- 阶段积木：草稿、评估、TF 上传、实施、Review、验收、关闭等阶段可独立配置。
-- 类型模板：开发任务、轻量开发、调研、跟踪等任务类型由阶段积木拼接。
-- 阶段规则：每个阶段可配置负责人、人/Agent/System、是否可拒绝、是否可跳过、是否自动推进。
-- 活动流：记录任务创建、阶段进入、评论、拒绝、跳过、验收、关闭。
-- Agent 工位卡：展示每个 AI 同事是否在工作、待处理 DM prompt、当前任务和 usage。
-
-### Skill Factory
-
-Skill Factory 把 Skill 从“提示词文件”提升为“可生产、可测评、可发布、可回滚、可持续改进的资产”：
-
-- Skill registry
-- deterministic eval
-- scorecard
-- release pointer
-- rollback / deprecate
-- quality metrics
-- improvement draft
-
-### Cost Center
-
-成本中心面向企业落地中的可观测与预算控制：
-
-- token 总量与平均消耗
-- 估算模型成本
-- provider/model/role/skill 维度聚合
-- budget policy
-- warning/block 告警
-- CSV 导出
-- 外部 webhook 告警
-
-### Governance
-
-治理台用于控制 Agent 能力边界：
-
-- tenant policy
-- role/user policy
-- resource-level ABAC
-- tool allow/deny
-- MySQL-backed audit search
-- retention cleanup
-- CSV export
-
-### 功能展示
-
-<p align="center">
-  <img src="assets/readme-control-plane.svg" alt="XiaoBa Dashboard Control Plane" width="100%">
-</p>
-
-<p align="center">
-  <img src="assets/readme-agent-workflow.svg" alt="XiaoBa Agent Workflow" width="100%">
-</p>
-
-<p align="center">
-  <img src="assets/readme-evaluation-loop.svg" alt="XiaoBa Evaluation and Governance Loop" width="100%">
-</p>
-
----
-
-## 架构
-
-<p align="center">
-  <img src="assets/readme-architecture.svg" alt="XiaoBa CLI Architecture" width="100%">
-</p>
-
-这张图从左到右展示 XiaoBa 的主链路：
-
-1. **入口层**：CLI、飞书、微信、Dashboard、桌宠把真实任务带进系统。
-2. **控制台**：Issue Tracker、Skill Factory、Cost Center、Governance 和 Agent 工位卡负责企业操作面。
-3. **AI 同事层**：EngineerCat、ReviewerCat、InspectorCat、ResearcherCat 按职责分工。
-4. **核心运行时**：AgentSession、ConversationRunner、Provider Adapter、ToolManager 负责协议、上下文、工具和模型边界。
-5. **工具与状态层**：文件、Shell、Docker sandbox、Codex task、Redis、MySQL、JSONL evidence 共同沉淀执行事实。
-6. **评测闭环**：Product replay、Skill eval、SWE-bench pilot 和 scorecard 反哺 Skill、角色和发布质量。
-
-完整架构文档：
-
-- [docs/SPEC.md](docs/SPEC.md)
-- [docs/PLAN.md](docs/PLAN.md)
-- [docs/surfaces/SPEC.md](docs/surfaces/SPEC.md)
-- [docs/harness/SPEC.md](docs/harness/SPEC.md)
-- [docs/state-evidence/SPEC.md](docs/state-evidence/SPEC.md)
-- [dashboard/SPEC.md](dashboard/SPEC.md)
-
----
-
-## 企业能力
-
-XiaoBa 已经围绕企业 Agent 落地补齐多层能力：
-
-| 层级 | 当前能力 |
-| --- | --- |
-| P0 多租户模型 | tenant/workspace/user identity context，状态/证据 metadata 贯穿。 |
-| P1 权限治理 | RBAC/ABAC policy、pre-tool authorization、审计事件、Dashboard 策略页。 |
-| P2 成本中心 | token/cost 采集、预算策略、异常告警、成本报表、质量指标。 |
-| P3 控制台 | Dashboard Room、Issue Tracker、Skill Factory、Cost、Governance、Chat。 |
-| P4 长稳压测 | health check、state readiness、测试分层 lane、稳定性脚本。 |
-
----
-
-## 评测与质量
-
-常用验证：
+## 工程质量
 
 ```powershell
 npm run build
-npm test
 npm run test:fast
-npm run test:dashboard
 npm run docs:gate
+npm run release:gate -- --quick
 ```
 
-产品级 replay：
+项目将架构、计划与验证状态一起维护。每个长期模块都有自己的 `SPEC.md` 与 `PLAN.md`，完成状态必须由代码、文档和验证证据共同支持。
 
-```powershell
-npm run replay:product:quick
-npm run replay:product:full
-```
-
-Skill 测评：
-
-```powershell
-npm run skill:eval
-npm run skill:eval:all
-```
-
-SWE-bench pilot：
-
-```powershell
-npm run swebench:pilot:generate
-npm run swebench:pilot:report -- <run-id>
-```
-
-状态后端集成：
-
-```powershell
-npm run state-backends:test
-npm run integration:state-backend
-```
-
----
-
-## 生产部署
-
-### 本地生产模式
-
-```powershell
-npm run build
-npm run start:prod:dashboard
-```
-
-### Redis / MySQL 状态后端
-
-项目提供 opt-in 状态后端测试 lane，用于验证 Redis Session、MySQL Memory/Evidence/Audit 等生产能力：
-
-```powershell
-npm run state-backends:up
-npm run state-backends:test
-npm run state-backends:down
-```
-
-### Readiness Check
-
-```powershell
-npm run state:readiness
-```
-
-启动生产入口时会先执行 readiness 检查，避免 Redis/MySQL/Cost schema 未就绪时静默失败。
-
----
-
-## 目录速览
+## 项目地图
 
 ```text
-src/
-  core/                 AgentSession、ConversationRunner 等核心状态机
-  commands/             CLI、Feishu、Weixin、Dashboard 等入口命令
-  dashboard/            控制台 API、Room、Issue Tracker
-  tools/                工具系统、授权、执行边界
-  skills/               Skill parser / manager
-  roles/                角色运行时注册
-
-dashboard/              前端控制台
-roles/                  AI 同事定义
-skills/                 全局 Skill
-benchmarks/             产品级/Skill/SWE-bench 评测
-docs/                   架构与计划文档
-tests/                  分层测试
-data/                   本地 session / evidence / issue 等运行数据
-logs/                   runtime logs
-memory/                 长期记忆
+AgentPaw/
+├─ src/          核心运行时、入口、工具与状态边界
+├─ roles/        角色职责、提示词与角色专属技能
+├─ skills/       可复用的能力工作流
+├─ dashboard/    Web 控制台与桌面交互界面
+├─ benchmarks/   replay、verifier 与 scorecard
+├─ docs/         仓库级和模块级架构 / 计划
+├─ tests/        单元、集成、安全与回归验证
+└─ scripts/      发布门禁、基准、迁移与运维工具
 ```
 
----
+## 安全说明
+
+- `.env` 默认被 Git 忽略；请勿提交真实 API Key、Cookie、Token 或内部地址。
+- Dashboard 对非本机地址监听时应配置 `XIAOBA_DASHBOARD_AUTH_TOKEN`。
+- 远程 Skill、GitHub 安装与依赖安装默认关闭，启用前请配置可信 owner 并审查权限。
+- 文件、工具、审计与证据读取遵循既有身份和跨租户隔离边界。
+
+## 品牌与兼容性
+
+**AgentPaw** 是项目的新公开名称；代码中现存的 `XiaoBa` 类型名、`xiaoba` 命令和 `XIAOBA_*` 配置键暂时作为稳定兼容接口保留。后续迁移会通过版本化计划推进，不进行破坏式批量替换。
 
 ## License
 
-Apache-2.0
+[Apache License 2.0](LICENSE)
+
+---
+
+<div align="center">
+  <strong>AgentPaw · Build agents that can work, remember, and prove.</strong>
+</div>

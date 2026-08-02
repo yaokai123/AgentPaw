@@ -4,6 +4,8 @@ import { ToolDefinition } from '../types/tool';
 import { AIProvider, StreamCallbacks } from './provider';
 import { ContextDebugLogger } from '../utils/context-debug-logger';
 
+const DEFAULT_REQUEST_TIMEOUT_MS = 90_000;
+
 /**
  * OpenAI Provider
  * 兼容所有 OpenAI API 格式的服务（OpenAI、本地 LLM 等）
@@ -15,6 +17,9 @@ export class OpenAIProvider implements AIProvider {
   private model: string;
   private temperature: number;
   private maxTokens: number;
+  private requestTimeoutMs: number;
+  private thinkingMode?: 'enabled' | 'disabled';
+  private responseFormat?: 'json_object';
 
   constructor(config: ChatConfig) {
     this.apiUrl = this.normalizeChatCompletionsUrl(config.apiUrl!);
@@ -22,6 +27,9 @@ export class OpenAIProvider implements AIProvider {
     this.model = config.model || 'gpt-4o';
     this.temperature = config.temperature ?? 0.7;
     this.maxTokens = config.maxTokens ?? 8192;
+    this.thinkingMode = config.thinkingMode;
+    this.responseFormat = config.responseFormat;
+    this.requestTimeoutMs = configuredRequestTimeoutMs();
   }
 
   private normalizeChatCompletionsUrl(apiUrl: string): string {
@@ -65,6 +73,13 @@ export class OpenAIProvider implements AIProvider {
       body.stream_options = { include_usage: true };
     }
 
+    if (this.thinkingMode) {
+      body.thinking = { type: this.thinkingMode };
+    }
+    if (this.responseFormat) {
+      body.response_format = { type: this.responseFormat };
+    }
+
     if (tools && tools.length > 0) {
       body.tools = tools.map(tool => ({
         type: 'function',
@@ -98,7 +113,11 @@ export class OpenAIProvider implements AIProvider {
       apiUrl: this.apiUrl,
       body,
     });
-    const response = await axios.post(this.apiUrl, body, { headers: this.headers });
+    const response = await axios.post(this.apiUrl, body, {
+      headers: this.headers,
+      timeout: this.requestTimeoutMs,
+      timeoutErrorMessage: `LLM request timed out after ${this.requestTimeoutMs}ms`,
+    });
     const message = response.data.choices[0].message;
     const usage = response.data.usage;
 
@@ -131,6 +150,8 @@ export class OpenAIProvider implements AIProvider {
     const response = await axios.post(this.apiUrl, body, {
       headers: this.headers,
       responseType: 'stream',
+      timeout: this.requestTimeoutMs,
+      timeoutErrorMessage: `LLM request timed out after ${this.requestTimeoutMs}ms`,
     });
 
     return new Promise<ChatResponse>((resolve, reject) => {
@@ -222,4 +243,10 @@ export class OpenAIProvider implements AIProvider {
       });
     });
   }
+}
+
+function configuredRequestTimeoutMs(): number {
+  const raw = Number.parseInt(process.env.XIAOBA_LLM_REQUEST_TIMEOUT_MS || '', 10);
+  if (!Number.isFinite(raw) || raw <= 0) return DEFAULT_REQUEST_TIMEOUT_MS;
+  return Math.min(Math.max(raw, 1_000), 10 * 60_000);
 }

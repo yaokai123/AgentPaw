@@ -11,6 +11,7 @@ import { RoleResolver } from '../utils/role-resolver';
 import { ChannelCallbacks, Tool, ToolDefinition, ToolExecutionContext } from '../types/tool';
 import { Logger } from '../utils/logger';
 import { createSurfaceRuntimeIdentity } from '../utils/surface-runtime-identity';
+import { ExecutionRunStore } from '../core/execution-run-store';
 
 type RoomAgentStatus = 'idle' | 'running' | 'done' | 'failed' | 'stopped';
 
@@ -26,6 +27,24 @@ interface RoomAgentInfo {
   createdAt: number;
   lastActiveAt: number;
   lastMessage?: string;
+}
+
+interface PersistedRoomAgent {
+  id: string;
+  roleName: string;
+  displayName: string;
+  description: string;
+  petId: string;
+  spriteUrl: string;
+  cwd: string;
+}
+
+interface RoomSnapshot {
+  schemaVersion: 1;
+  goal: string;
+  workspace?: string;
+  agents: PersistedRoomAgent[];
+  updatedAt: string;
 }
 
 interface RoomEvent {
@@ -61,6 +80,19 @@ interface RoomEventSink {
 
 const ROOM_ROLE_PATTERN = /^[a-z0-9][a-z0-9_-]{0,80}$/i;
 export const ROOM_MAX_AGENTS = 8;
+const DEFAULT_ROOM_MAX_TURNS = 4;
+const DEFAULT_ROOM_ALLOWED_TOOLS = ['read_file', 'glob', 'grep', 'inspect_evidence', 'room_message'];
+
+function roomMaxTurns(): number {
+  const configured = Number.parseInt(process.env.XIAOBA_ROOM_MAX_TURNS || '', 10);
+  return Number.isFinite(configured) && configured > 0 ? Math.min(configured, 12) : DEFAULT_ROOM_MAX_TURNS;
+}
+
+function roomAllowedTools(): string[] {
+  const configured = (process.env.XIAOBA_ROOM_ALLOWED_TOOLS || '').trim();
+  if (!configured) return [...DEFAULT_ROOM_ALLOWED_TOOLS];
+  return Array.from(new Set(configured.split(',').map(item => item.trim()).filter(Boolean)));
+}
 
 export function createRoomRouter(): Router {
   const channel = new RoomChannel();
@@ -99,6 +131,8 @@ class RoomAgent {
         surface: 'pet',
         permissionProfile: 'strict',
         roleName: infoBase.roleName,
+        allowedToolNames: roomAllowedTools(),
+        boundedTask: true,
       },
       infoBase.roleName,
     );
@@ -109,7 +143,10 @@ class RoomAgent {
       skillManager,
       roleName: infoBase.roleName,
     };
-    this.session = new AgentSession(`pet:room:${infoBase.id}`, this.services, 'pet', { identity });
+    this.session = new AgentSession(`pet:room:${infoBase.id}`, this.services, 'pet', {
+      identity,
+      maxTurns: roomMaxTurns(),
+    });
     this.session.runWithLogContext(() => Logger.info(`新建会话: ${this.session.key}`));
   }
 
@@ -128,21 +165,32 @@ export class RoomChannel {
   readonly router = Router();
   private readonly agents = new Map<string, RoomAgent>();
   private readonly events = new RoomEventHub();
+  private readonly runs: ExecutionRunStore;
+  private readonly snapshotPath: string;
+  private goal = '';
+  private workspace = '';
+  private readonly ready: Promise<void>;
 
-  constructor() {
+  constructor(root = process.cwd()) {
+    this.runs = new ExecutionRunStore(root);
+    this.snapshotPath = path.join(root, 'data', 'dashboard-room', 'snapshot.json');
+    this.ready = this.restore();
     this.mountRoutes();
   }
 
   private mountRoutes(): void {
-    this.router.get('/room/roles', (_req, res) => {
+    this.router.get('/room/roles', async (_req, res) => {
+      await this.ready;
       res.json({
         roles: this.listRoleOptions(),
         cwd: process.cwd(),
         maxAgents: ROOM_MAX_AGENTS,
+        taskLimits: { maxTurns: roomMaxTurns(), allowedTools: roomAllowedTools() },
       });
     });
 
-    this.router.get('/room/agents', (_req, res) => {
+    this.router.get('/room/agents', async (_req, res) => {
+      await this.ready;
       res.json({
         agents: Array.from(this.agents.values()).map(agent => agent.toInfo()),
       });
@@ -150,6 +198,7 @@ export class RoomChannel {
 
     this.router.post('/room/agents', async (req, res) => {
       try {
+        await this.ready;
         const agent = await this.createAgent(req.body?.roleName, req.body?.cwd);
         res.json({ ok: true, agent: agent.toInfo() });
       } catch (err: any) {
@@ -157,7 +206,8 @@ export class RoomChannel {
       }
     });
 
-    this.router.delete('/room/agents/:agentId', (req, res) => {
+    this.router.delete('/room/agents/:agentId', async (req, res) => {
+      await this.ready;
       const agent = this.agents.get(req.params.agentId);
       if (!agent) {
         res.status(404).json({ error: 'agent not found' });
@@ -166,11 +216,13 @@ export class RoomChannel {
       agent.status = 'stopped';
       agent.session.requestInterrupt();
       this.agents.delete(agent.id);
+      await this.persist();
       this.events.publish(agent.id, { type: 'state', state: 'failed', reason: 'removed' });
       res.json({ ok: true });
     });
 
-    this.router.post('/room/agents/:agentId/interrupt', (req, res) => {
+    this.router.post('/room/agents/:agentId/interrupt', async (req, res) => {
+      await this.ready;
       const agent = this.agents.get(req.params.agentId);
       if (!agent) {
         res.status(404).json({ error: 'agent not found' });
@@ -182,11 +234,48 @@ export class RoomChannel {
     });
 
     this.router.post('/room/agents/:agentId/message', async (req, res) => {
+      await this.ready;
       await this.handleAgentMessage(req.params.agentId, req.body, res);
+    });
+
+    this.router.get('/room/state', async (_req, res) => {
+      await this.ready;
+      res.json(this.snapshot());
+    });
+
+    this.router.put('/room/state', async (req, res) => {
+      await this.ready;
+      const goal = typeof req.body?.goal === 'string' ? req.body.goal.trim().slice(0, 4000) : this.goal;
+      const workspace = typeof req.body?.workspace === 'string' ? req.body.workspace.trim().slice(0, 1000) : this.workspace;
+      if (workspace && (!fs.existsSync(workspace) || !fs.statSync(workspace).isDirectory())) {
+        res.status(400).json({ error: 'invalid workspace' });
+        return;
+      }
+      this.goal = goal;
+      this.workspace = workspace;
+      await this.persist();
+      res.json(this.snapshot());
+    });
+
+    this.router.get('/room/command-center', async (_req, res) => {
+      await this.ready;
+      const runs = await this.runs.list({ limit: 20 });
+      res.json({ room: this.snapshot(), runs: runs.filter(run => run.source === 'room') });
+    });
+
+    this.router.post('/room/command-center/tasks', async (req, res) => {
+      await this.ready;
+      const goal = typeof req.body?.goal === 'string' ? req.body.goal.trim().slice(0, 4000) : '';
+      if (!goal) { res.status(400).json({ error: 'goal required' }); return; }
+      this.goal = goal;
+      await this.persist();
+      const run = await this.runs.create({ source: 'room', title: `Room mission: ${goal.slice(0, 100)}`, task: goal });
+      res.status(201).json({ room: this.snapshot(), run });
     });
 
     this.router.post('/room/messages', async (req, res) => {
       try {
+        await this.ready;
         const fromAgentId = typeof req.body?.fromAgentId === 'string' ? req.body.fromAgentId.trim() : '';
         const to = typeof req.body?.to === 'string' ? req.body.to.trim() : '';
         const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
@@ -240,8 +329,51 @@ export class RoomChannel {
     }, this.createMessenger());
     await agent.services.skillManager.loadSkills();
     this.agents.set(agent.id, agent);
+    this.workspace = this.workspace || cwd;
+    await this.persist();
     this.events.publish(agent.id, { type: 'state', state: 'waving', reason: 'created' });
     return agent;
+  }
+
+  private snapshot(): RoomSnapshot {
+    return { schemaVersion: 1, goal: this.goal, workspace: this.workspace || undefined, agents: Array.from(this.agents.values()).map(agent => {
+      const { id, roleName, displayName, description, petId, spriteUrl, cwd } = agent.toInfo();
+      return { id, roleName, displayName, description, petId, spriteUrl, cwd };
+    }), updatedAt: new Date().toISOString() };
+  }
+
+  private async persist(): Promise<void> {
+    const directory = path.dirname(this.snapshotPath);
+    await fs.promises.mkdir(directory, { recursive: true });
+    const temporary = `${this.snapshotPath}.${process.pid}.tmp`;
+    await fs.promises.writeFile(temporary, `${JSON.stringify(this.snapshot(), null, 2)}\n`, 'utf8');
+    await fs.promises.rename(temporary, this.snapshotPath);
+  }
+
+  private async restore(): Promise<void> {
+    try {
+      const parsed = JSON.parse(await fs.promises.readFile(this.snapshotPath, 'utf8')) as Partial<RoomSnapshot>;
+      this.goal = typeof parsed.goal === 'string' ? parsed.goal.slice(0, 4000) : '';
+      this.workspace = typeof parsed.workspace === 'string' ? parsed.workspace : '';
+      for (const item of Array.isArray(parsed.agents) ? parsed.agents.slice(0, ROOM_MAX_AGENTS) : []) {
+        if (!item || !ROOM_ROLE_PATTERN.test(item.roleName || '') || !item.id || !item.cwd || !fs.existsSync(item.cwd)) continue;
+        const roleName = RoleResolver.resolveRoleDirectoryName(item.roleName);
+        const config = roleName ? RoleResolver.getRoleConfig(roleName) : undefined;
+        if (!roleName || !config) continue;
+        const petId = this.resolveRolePetId(roleName);
+        const agent = new RoomAgent({
+          id: item.id,
+          roleName,
+          displayName: config.displayName || roleName,
+          description: config.description || '',
+          petId,
+          spriteUrl: `/api/pet/pets/${encodeURIComponent(petId)}/spritesheet`,
+          cwd: item.cwd,
+        }, this.createMessenger());
+        await agent.services.skillManager.loadSkills();
+        this.agents.set(agent.id, agent);
+      }
+    } catch { /* first start or malformed snapshot starts with an empty room */ }
   }
 
   private createMessenger(): RoomMessenger {
@@ -280,6 +412,24 @@ export class RoomChannel {
       agent.status = 'running';
       agent.lastActiveAt = Date.now();
       sink.state('waiting', 'queued');
+      const identity = createSurfaceRuntimeIdentity({
+        surface: 'dashboard-room',
+        sessionKey: agent.session.key,
+        workspaceId: 'dashboard-room',
+        userId: 'dashboard',
+        agentId: agent.id,
+        taskId: messageId,
+        roleName: agent.infoBase.roleName,
+      });
+      const run = await this.runs.create({
+        source: 'room',
+        title: `Room task for ${agent.infoBase.displayName}`,
+        roomAgentId: agent.id,
+        task: text,
+        identity,
+      });
+      await this.runs.start(run.runId);
+      sink.event({ type: 'execution_run', runId: run.runId, status: 'running' });
 
       try {
         const callbacks = this.buildCallbacks(sink);
@@ -291,17 +441,13 @@ export class RoomChannel {
           channel,
           logInput: text,
           messageId,
-          identity: createSurfaceRuntimeIdentity({
-            surface: 'dashboard-room',
-            sessionKey: agent.session.key,
-            workspaceId: 'dashboard-room',
-            userId: 'dashboard',
-            agentId: agent.id,
-            roleName: agent.infoBase.roleName,
-          }),
+          runId: run.runId,
+          identity,
         });
 
         if (result.text === BUSY_MESSAGE || result.text === ERROR_MESSAGE) {
+          await this.runs.fail(run.runId, result.text === BUSY_MESSAGE ? 'RUN_BUSY' : 'ROOM_AGENT_ERROR', result.text);
+          sink.event({ type: 'execution_run', runId: run.runId, status: 'failed' });
           sink.event({ type: 'error', message: result.text });
           agent.status = 'failed';
           agent.lastMessage = result.text || '';
@@ -311,10 +457,14 @@ export class RoomChannel {
         }
 
         agent.status = 'done';
+        await this.runs.succeed(run.runId);
+        sink.event({ type: 'execution_run', runId: run.runId, status: 'succeeded' });
         agent.lastMessage = result.text || '';
         sink.state('waving', 'done');
         sink.done(result.text || '', result.visibleToUser);
       } catch (err: any) {
+        await this.runs.fail(run.runId, 'ROOM_AGENT_EXCEPTION', err?.message || String(err));
+        sink.event({ type: 'execution_run', runId: run.runId, status: 'failed' });
         agent.status = 'failed';
         agent.lastMessage = err.message || String(err);
         agent.session.runWithLogContext(() => Logger.error(`[room:${agent.id}] message failed: ${agent.lastMessage}`));
@@ -461,6 +611,7 @@ export class RoomChannel {
       peerLines,
       '',
       'You are working inside XiaoBa Dashboard Room with peer role pets. The room communication protocol is intentionally minimal and role-neutral: use room_message to send a private natural-language message to another agent when that helps achieve the result. Do not assume special workflow verbs; express intent in the message text. Keep replies concise and focused on the requested outcome.',
+      `This is a bounded ${roomMaxTurns()}-turn Room task. Prefer reading files explicitly named in the request. Do not use an unbounded repository glob such as "**/*" or "*"; at most one targeted discovery search is appropriate when no path is supplied. Reserve the final turn for a concise answer, even when evidence is incomplete.`,
       '',
       text,
     ].join('\n');

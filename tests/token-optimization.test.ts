@@ -13,6 +13,7 @@ import {
 import { compactToolResultForTranscript } from '../src/core/tool-result-compactor';
 import { selectToolSchemas } from '../src/core/tool-schema-selector';
 import { Metrics } from '../src/utils/metrics';
+import { CostEventStore } from '../src/utils/cost-event-store';
 import type { Message } from '../src/types';
 import type { ToolDefinition, ToolResult } from '../src/types/tool';
 import type { ToolCall, ToolExecutor } from '../src/types/tool';
@@ -46,18 +47,25 @@ function tool(name: string): ToolDefinition {
 describe('token optimization contracts', () => {
   let originalEvidenceRoot: string | undefined;
   let originalToolEvidence: string | undefined;
+  let originalCostBackend: string | undefined;
+  let originalCostLogRoot: string | undefined;
   let evidenceRoot: string;
 
   beforeEach(() => {
     Metrics.reset();
     originalEvidenceRoot = process.env.XIAOBA_EVIDENCE_ROOT;
     originalToolEvidence = process.env.XIAOBA_TOOL_EVIDENCE;
+    originalCostBackend = process.env.XIAOBA_COST_BACKEND;
+    originalCostLogRoot = process.env.XIAOBA_COST_LOG_ROOT;
     evidenceRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'xiaoba-evidence-'));
     process.env.XIAOBA_EVIDENCE_ROOT = evidenceRoot;
+    process.env.XIAOBA_COST_BACKEND = 'jsonl';
+    process.env.XIAOBA_COST_LOG_ROOT = path.join(evidenceRoot, 'cost-events');
     delete process.env.XIAOBA_TOOL_EVIDENCE;
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    await CostEventStore.close();
     if (originalEvidenceRoot === undefined) {
       delete process.env.XIAOBA_EVIDENCE_ROOT;
     } else {
@@ -67,6 +75,16 @@ describe('token optimization contracts', () => {
       delete process.env.XIAOBA_TOOL_EVIDENCE;
     } else {
       process.env.XIAOBA_TOOL_EVIDENCE = originalToolEvidence;
+    }
+    if (originalCostBackend === undefined) {
+      delete process.env.XIAOBA_COST_BACKEND;
+    } else {
+      process.env.XIAOBA_COST_BACKEND = originalCostBackend;
+    }
+    if (originalCostLogRoot === undefined) {
+      delete process.env.XIAOBA_COST_LOG_ROOT;
+    } else {
+      process.env.XIAOBA_COST_LOG_ROOT = originalCostLogRoot;
     }
     fs.rmSync(evidenceRoot, { recursive: true, force: true });
   });
@@ -426,6 +444,35 @@ describe('token optimization contracts', () => {
 
     const selection = selectToolSchemas(tools, messages);
     assert.ok(selection.tools.some(item => item.name === 'spawn_subagent'));
+  });
+
+  test('selects delivery tools for a Chinese report sending request', () => {
+    const tools = [
+      'read_file',
+      'grep',
+      'glob',
+      'edit_file',
+      'write_file',
+      'execute_shell',
+      'send_text',
+      'send_file',
+      'skill',
+      'spawn_subagent',
+      'check_subagent',
+    ].map(tool);
+
+    const selection = selectToolSchemas(
+      tools,
+      [{ role: 'user', content: '请把评测报告作为文件发送给我' }],
+      { surface: 'feishu' },
+    );
+    const names = selection.tools.map(item => item.name);
+
+    assert.strictEqual(selection.mode, 'selected');
+    assert.ok(names.includes('send_text'));
+    assert.ok(names.includes('send_file'));
+    assert.ok(names.includes('skill'));
+    assert.ok(!names.includes('spawn_subagent'));
   });
 
   test('keeps injected extension tools visible by default', () => {

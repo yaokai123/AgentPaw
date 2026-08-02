@@ -36,7 +36,8 @@ export class GlobTool implements Tool {
         }
       },
       required: ['pattern']
-    }
+    },
+    workflow: { eligible: true, sideEffect: 'workspace_read', idempotency: 'idempotent', defaultTimeoutMs: 15_000, retryLimit: 1 },
   };
 
   async execute(args: any, context: ToolExecutionContext): Promise<import('../types/tool').ToolStructuredOutput> {

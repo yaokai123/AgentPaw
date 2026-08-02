@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const DEFAULT_ROOT = path.resolve('logs', 'sessions');
-const root = path.resolve(process.argv[2] || DEFAULT_ROOT);
+const root = path.resolve(process.argv[2] || process.env.XIAOBA_CONTRACT_LOG_ROOT || DEFAULT_ROOT);
 const defaultEvidenceRoot = path.resolve('data', 'evidence');
 const evidenceRoot = path.resolve(process.env.XIAOBA_CONTRACT_EVIDENCE_ROOT || defaultEvidenceRoot);
 const shouldScanEvidence = process.env.XIAOBA_CONTRACT_SCAN_EVIDENCE !== 'false'
@@ -112,6 +112,15 @@ function validateToolCall(file, lineNumber, toolCall) {
     const manifest = Array.isArray(toolCall.artifact_manifest) ? toolCall.artifact_manifest : [];
     if (toolCall.status !== 'failure' && manifest.length === 0) {
       addFailure(file, lineNumber, `artifact tool ${toolCall.name} is missing artifact_manifest`);
+    }
+  }
+
+  if (toolCall.name === 'send_file' && toolCall.status !== 'failure') {
+    const receipt = toolCall.delivery_receipt;
+    if (!receipt || receipt.schemaVersion !== 1 || !receipt.receiptId || receipt.type !== 'file') {
+      addFailure(file, lineNumber, 'send_file is missing a valid delivery_receipt');
+    } else if (!['accepted', 'failed'].includes(receipt.status)) {
+      addFailure(file, lineNumber, 'delivery_receipt has an invalid status');
     }
   }
 }

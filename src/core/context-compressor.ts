@@ -6,6 +6,7 @@ import {
 } from './token-estimator';
 import { Logger } from '../utils/logger';
 import { Metrics } from '../utils/metrics';
+import { resolveOpenItemStates } from './task-state-resolver';
 
 const COMPACT_BOUNDARY_PREFIX = '[compact_boundary]';
 const SESSION_MEMORY_PREFIX = '[session_memory]';
@@ -23,6 +24,15 @@ const MAX_RECENT_USER_CHARS = 6000;
 const MAX_RECENT_ASSISTANT_CHARS = 4000;
 const MAX_VISIBLE_TRANSCRIPT_CHARS = 3000;
 const MAX_LAST_TURN_ANCHOR_CHARS = 4000;
+const MAX_EVIDENCE_INDEX_CHARS = 4000;
+const MAX_PRIORITY_CONTEXT_INDEX_CHARS = 6000;
+const MAX_TASK_GOAL_INDEX_CHARS = 700;
+const MAX_HARD_CONSTRAINT_INDEX_CHARS = 1200;
+const MAX_OPEN_ITEM_INDEX_CHARS = 1200;
+const MAX_CLOSED_ITEM_INDEX_CHARS = 700;
+const MAX_STRUCTURED_EVIDENCE_CHARS = 1400;
+const MAX_RECOVERY_INDEX_CHARS = 700;
+const MAX_ARTIFACT_INDEX_CHARS = 700;
 const LAST_TURN_TAIL_TOKEN_BUDGET = 6000;
 const MAX_VISIBLE_EVENTS = 8;
 const TOOL_RESULT_HEAD_LINES = 6;
@@ -410,6 +420,15 @@ export class ContextCompressor {
     };
   }
 
+  /**
+   * First-stage compaction that does not call a model or discard conversation turns.
+   * It only bounds provider-visible tool payloads and oversized tool arguments while
+   * preserving tool-call/result pairs and evidence references.
+   */
+  compactToolPayloads(messages: Message[]): Message[] {
+    return messages.map(message => this.slimMessageForRetention(message));
+  }
+
   private splitRecentTurns(messages: Message[]): {
     olderMessages: Message[];
     recentMessages: Message[];
@@ -621,11 +640,159 @@ export class ContextCompressor {
       );
     }
 
+    const evidenceIndex = this.buildEvidenceIndex(olderMessages);
+    if (evidenceIndex) {
+      sections.push(`Structured Evidence Index:\n${evidenceIndex}`);
+    }
+    const priorityContextIndex = this.buildPriorityContextIndex(olderMessages);
+    if (priorityContextIndex) {
+      sections.push(`Priority Continuation Index:\n${priorityContextIndex}`);
+    }
+
     if (olderMessages.length > 0) {
       sections.push(
         `Older Conversation Since Last Memory:\n${limitSection(messagesToConversationText(olderMessages), MAX_OLDER_CONVERSATION_CHARS)}`,
       );
     }
+
+    return sections.join('\n\n---\n\n');
+  }
+
+  private buildEvidenceIndex(messages: Message[]): string {
+    const lines = new Set<string>();
+    const evidencePattern = /tool_result_evidence|(?:evidence|mysql):\/\/|(?:raw|ledger|canvas)=|evidence[_ -]?ref/i;
+
+    for (const message of messages) {
+      if (message.role !== 'tool') continue;
+      const content = contentToString(message.content).replace(/\r\n/g, '\n');
+      for (const line of content.split('\n')) {
+        const trimmed = line.trim();
+        if (trimmed && evidencePattern.test(trimmed)) {
+          lines.add(limitSection(trimmed, MAX_TOOL_RESULT_LINE_CHARS * 2));
+        }
+      }
+    }
+
+    return limitSection(Array.from(lines).join('\n'), MAX_EVIDENCE_INDEX_CHARS);
+  }
+
+  private buildPriorityContextIndex(messages: Message[]): string {
+    const lines = new Set<string>();
+    const priorityPattern = /(?:^|[\s"'`(])(?:[A-Za-z]:[\\/]|\.?\.?[\\/]|src\/|tests?\/|docs?\/|scripts?\/)[^\s"'`)]+|\b(?:must|must not|do not|failed|failure|blocked|warning|next|todo|evidence|artifact|checkpoint)\b|必须|不得|不要|失败|阻塞|警告|下一步|证据|产物|检查点/i;
+
+    for (const message of messages) {
+      const content = contentToString(message.content).replace(/\r\n/g, '\n');
+      for (const line of content.split('\n')) {
+        const trimmed = line.trim();
+        if (trimmed && priorityPattern.test(trimmed)) {
+          lines.add(limitSection(trimmed, MAX_TOOL_RESULT_LINE_CHARS * 3));
+        }
+      }
+    }
+
+    return limitSection(Array.from(lines).join('\n'), MAX_PRIORITY_CONTEXT_INDEX_CHARS);
+  }
+
+  private buildSourceIndexedFactLines(
+    messages: Message[],
+    pattern: RegExp,
+    maxChars: number,
+    allowedRoles: Message['role'][] = ['user', 'assistant', 'tool'],
+  ): string {
+    const lines = new Set<string>();
+    const taskAnchors = new Map<number, { index: number; text: string }>();
+    let currentTask: { index: number; text: string } | undefined;
+    messages.forEach((message, index) => {
+      if (message.role === 'user') {
+        const anchorText = contentToString(message.content)
+          .replace(/\s+/g, ' ')
+          .trim();
+        currentTask = {
+          index,
+          text: limitSection(anchorText || '(empty user task)', 180),
+        };
+      }
+      if (currentTask) taskAnchors.set(index, currentTask);
+    });
+
+    messages.forEach((message, index) => {
+      if (!allowedRoles.includes(message.role)) return;
+      const content = contentToString(message.content).replace(/\r\n/g, '\n');
+      for (const line of content.split('\n')) {
+        const trimmed = line.trim();
+        if (!trimmed || !pattern.test(trimmed)) continue;
+        const task = taskAnchors.get(index);
+        const binding = task
+          ? `task=m${task.index} "${task.text}"; fact=m${index}:${message.role}`
+          : `task=unscoped; fact=m${index}:${message.role}`;
+        lines.add(`[${binding}] ${limitSection(trimmed, MAX_TOOL_RESULT_LINE_CHARS * 3)}`);
+      }
+    });
+    return limitSection(Array.from(lines).join('\n'), maxChars);
+  }
+
+  private buildStructuredTaskState(messages: Message[]): string {
+    const sections: string[] = [];
+    sections.push([
+      'Association Contract:',
+      '- Each fact is valid only under its task= anchor.',
+      '- Keep open items and evidence references attached to that task; never move them across task anchors.',
+      '- Raw evidence and durable checkpoints remain authoritative.',
+    ].join('\n'));
+    const firstUser = messages.find(message => message.role === 'user');
+    if (firstUser) {
+      sections.push(`Task Goal (exact source):\n${limitSection(contentToString(firstUser.content), MAX_TASK_GOAL_INDEX_CHARS)}`);
+    }
+
+    const hardConstraints = this.buildSourceIndexedFactLines(
+      messages,
+      /\b(?:must not|never|do not|forbidden|prohibited|required|must)\b|禁止|不得|不要|必须|严禁/i,
+      MAX_HARD_CONSTRAINT_INDEX_CHARS,
+      ['user', 'assistant'],
+    );
+    if (hardConstraints) sections.push(`Hard Constraints (verbatim):\n${hardConstraints}`);
+
+    const resolvedOpenItems = resolveOpenItemStates(messages);
+    const formatOpenItem = (item: ReturnType<typeof resolveOpenItemStates>[number]) => {
+      const task = item.taskAnchorIndex === null
+        ? 'task=unscoped'
+        : `task=m${item.taskAnchorIndex} "${limitSection(item.taskAnchor, 180)}"`;
+      const terminal = item.terminalEvidence
+        ? `\n  terminal=m${item.terminalMessageIndex}: ${limitSection(item.terminalEvidence, 360)}`
+        : '';
+      const replacement = item.replacedById ? ` replaced_by=${item.replacedById}` : '';
+      return `[status=${item.status}${replacement}; ${task}; fact=m${item.sourceMessageIndex}:${item.sourceRole}] ${limitSection(item.value, MAX_TOOL_RESULT_LINE_CHARS * 3)}${terminal}`;
+    };
+    const activeOpenItems = resolvedOpenItems.filter(item => item.status === 'active').map(formatOpenItem);
+    if (activeOpenItems.length > 0) {
+      sections.push(`Active Open Items (authoritative current state):\n${limitSection(activeOpenItems.join('\n'), MAX_OPEN_ITEM_INDEX_CHARS)}`);
+    }
+    const terminalOpenItems = resolvedOpenItems.filter(item => item.status !== 'active').map(formatOpenItem);
+    if (terminalOpenItems.length > 0) {
+      sections.push(`Completed / Replaced Items (history only, do not execute):\n${limitSection(terminalOpenItems.join('\n'), MAX_CLOSED_ITEM_INDEX_CHARS)}`);
+    }
+
+    const evidence = this.buildSourceIndexedFactLines(
+      messages,
+      /tool_result_evidence|(?:evidence|mysql):\/\/|(?:raw|ledger|canvas)=|evidence[_ -]?ref/i,
+      MAX_STRUCTURED_EVIDENCE_CHARS,
+      ['tool'],
+    );
+    if (evidence) sections.push(`Evidence References (authoritative):\n${evidence}`);
+
+    const recovery = this.buildSourceIndexedFactLines(
+      messages,
+      /\b(?:checkpoint|resume|run[_ -]?id|completed|cancelled|lease|idempoten)\b|检查点|恢复|续写|已完成|取消|租约|幂等/i,
+      MAX_RECOVERY_INDEX_CHARS,
+    );
+    if (recovery) sections.push(`Recovery State (verbatim):\n${recovery}`);
+
+    const artifacts = this.buildSourceIndexedFactLines(
+      messages,
+      /(?:^|[\s"'`(])(?:[A-Za-z]:[\\/]|\.?\.?[\\/]|src\/|tests?\/|docs?\/|scripts?\/|data\/)[^\s"'`)]+|\b(?:artifact|delivery receipt)\b|产物|交付回执/i,
+      MAX_ARTIFACT_INDEX_CHARS,
+    );
+    if (artifacts) sections.push(`Artifacts / Paths (verbatim):\n${artifacts}`);
 
     return sections.join('\n\n---\n\n');
   }
@@ -788,7 +955,14 @@ export class ContextCompressor {
         `Existing Session Memory:\n${limitSection(existingMemory.join('\n\n'), Math.floor(MAX_SESSION_MEMORY_CHARS * 0.45))}`,
       );
     }
-    if (olderMessages.length > 0) {
+    // The current request stays verbatim in lastTurnMessages. The capsule must cover
+    // every preceding turn, including the two recent turns that olderMessages omits;
+    // otherwise late open items and evidence links silently disappear.
+    const capsuleSource = [...olderMessages, ...recentMessages];
+    const structuredTaskState = this.buildStructuredTaskState(capsuleSource);
+    if (structuredTaskState) {
+      memorySections.unshift(`Structured Task Capsule:\n${structuredTaskState}`);
+    } else if (olderMessages.length > 0) {
       memorySections.push(
         `Older Conversation Extract:\n${limitSection(messagesToConversationText(olderMessages), Math.floor(MAX_SESSION_MEMORY_CHARS * 0.55))}`,
       );

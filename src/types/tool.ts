@@ -25,6 +25,25 @@ export type ToolTranscriptMode = 'default' | 'outbound_message' | 'outbound_file
 export type ToolControlMode = 'pause_turn';
 export type ToolResultStatus = 'success' | 'failure' | 'timeout' | 'cancelled' | 'blocked';
 export type ToolArtifactAction = 'created' | 'updated' | 'sent';
+export type ToolWorkflowSideEffect = 'none' | 'workspace_read' | 'workspace_write' | 'external';
+export type ToolWorkflowIdempotency = 'idempotent' | 'unknown' | 'non_idempotent';
+
+/** Declarative metadata consumed by the restricted workflow executor. */
+export interface ToolWorkflowMetadata {
+  eligible: boolean;
+  sideEffect: ToolWorkflowSideEffect;
+  idempotency: ToolWorkflowIdempotency;
+  defaultTimeoutMs?: number;
+  retryLimit?: number;
+  requiresApproval?: boolean;
+  /** Required for any future workspace/external workflow node; absent means ineligible. */
+  writeContract?: {
+    idempotencyKeyStrategy: 'run_node_attempt';
+    recovery: 'resume_safe';
+    verifierId: string;
+    verifierRequiredBeforeSuccess: true;
+  };
+}
 
 export interface ToolArtifactManifestItem {
   path: string;
@@ -41,6 +60,25 @@ export interface ToolDeliveryEvidence {
   textLength?: number;
   filePath?: string;
   fileName?: string;
+}
+
+/**
+ * A delivery receipt records the outcome of one outbound attempt. `accepted`
+ * means the configured surface callback accepted the handoff; it is not a
+ * claim that an external user opened the file.
+ */
+export interface DeliveryReceipt {
+  schemaVersion: 1;
+  receiptId: string;
+  type: 'text' | 'file';
+  status: 'accepted' | 'failed';
+  surface?: ToolSurface;
+  chatId?: string;
+  attemptedAt: string;
+  fileName?: string;
+  fileSizeBytes?: number;
+  sha256?: string;
+  errorCode?: string;
 }
 
 export interface ToolSandboxEvidence {
@@ -78,6 +116,7 @@ export interface ToolAuditEvidence {
   agentId?: string;
   sessionId?: string;
   taskId?: string;
+  runId?: string;
   roleName?: string;
   timestamp: string;
 }
@@ -98,8 +137,10 @@ export interface ToolStructuredOutput {
   ok?: boolean;
   errorCode?: string;
   retryable?: boolean;
+  retryCount?: number;
   artifactManifest?: ToolArtifactManifestItem[];
   deliveryEvidence?: ToolDeliveryEvidence[];
+  deliveryReceipt?: DeliveryReceipt;
   sandboxEvidence?: ToolSandboxEvidence;
   newMessages?: import('./index').Message[];
 }
@@ -126,6 +167,12 @@ export interface ToolDefinition {
    * 例如 pause_turn 会显式结束当前这一轮推理，等待新的外部事件。
    */
   controlMode?: ToolControlMode;
+  /**
+   * Marks whether this tool can be called by the restricted workflow executor.
+   * Absence is deliberately treated as ineligible to avoid changing existing
+   * conversational tool permissions by accident.
+   */
+  workflow?: ToolWorkflowMetadata;
 }
 
 /**
@@ -152,9 +199,11 @@ export interface ToolResult {
   ok?: boolean;
   errorCode?: string;
   retryable?: boolean;
+  retryCount?: number;
   durationMs?: number;
   artifactManifest?: ToolArtifactManifestItem[];
   deliveryEvidence?: ToolDeliveryEvidence[];
+  deliveryReceipt?: DeliveryReceipt;
   sandboxEvidence?: ToolSandboxEvidence;
   auditEvidence?: ToolAuditEvidence;
   evidenceReference?: ToolEvidenceReference;
@@ -193,6 +242,10 @@ export interface ToolExecutionContext extends RuntimeIdentityContext {
   abortSignal?: AbortSignal;
   activeSkillName?: string;
   roleName?: string;
+  /** Optional surface-scoped tool allowlist. Omit to preserve all registered tools. */
+  allowedToolNames?: string[];
+  /** Applies short-task execution safeguards without changing the public surface type. */
+  boundedTask?: boolean;
   /** 平台通道回调（飞书/微信等聊天会话时由平台层注入） */
   channel?: ChannelCallbacks;
 }

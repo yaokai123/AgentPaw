@@ -75,6 +75,76 @@ describe('ToolManager role-specific tools', () => {
     assert.strictEqual(manager.getTool('analyze_log'), undefined);
   });
 
+test('surface allowlist hides and blocks tools outside the bounded task contract', async () => {
+    const manager = new ToolManager(testRoot, { allowedToolNames: ['read_file'] });
+    assert.deepStrictEqual(manager.getToolDefinitions().map(tool => tool.name), ['read_file']);
+
+    const result = await manager.executeTool({
+      id: 'blocked-shell-1',
+      type: 'function',
+      function: { name: 'execute_shell', arguments: '{"command":"echo should-not-run"}' },
+    });
+
+    assert.strictEqual(result.status, 'blocked');
+  assert.strictEqual(result.errorCode, 'SURFACE_TOOL_NOT_ALLOWED');
+});
+
+test('bounded Room tasks reject unbounded repository glob patterns', async () => {
+  const manager = new ToolManager(testRoot, {
+    allowedToolNames: ['glob'],
+    boundedTask: true,
+  });
+  const result = await manager.executeTool({
+    id: 'bounded-room-glob-1',
+    type: 'function',
+    function: { name: 'glob', arguments: '{"pattern":"**/*"}' },
+  });
+  assert.strictEqual(result.status, 'blocked');
+  assert.strictEqual(result.errorCode, 'ROOM_GLOB_TOO_BROAD');
+});
+
+test('bounded Room tasks with a named file require direct reading instead of glob', async () => {
+  const manager = new ToolManager(testRoot, {
+    allowedToolNames: ['glob'],
+    boundedTask: true,
+  });
+  const result = await manager.executeTool(
+    { id: 'bounded-room-glob-2', type: 'function', function: { name: 'glob', arguments: '{"pattern":"dashboard/*.md"}' } },
+    [{ role: 'user', content: 'Read dashboard/SPEC.md and report the answer.' }],
+  );
+  assert.strictEqual(result.status, 'blocked');
+  assert.strictEqual(result.errorCode, 'ROOM_GLOB_TOO_BROAD');
+});
+
+test('bounded Room tasks reject repository-root grep before tool execution', async () => {
+  const manager = new ToolManager(testRoot, {
+    allowedToolNames: ['grep'],
+    boundedTask: true,
+  });
+  const result = await manager.executeTool({
+    id: 'bounded-room-grep-1',
+    type: 'function',
+    function: { name: 'grep', arguments: JSON.stringify({ pattern: 'issue-123', path: testRoot }) },
+  });
+  assert.strictEqual(result.status, 'blocked');
+  assert.strictEqual(result.errorCode, 'ROOM_GREP_TOO_BROAD');
+});
+
+test('bounded Room tasks allow grep in one targeted subdirectory', async () => {
+  fs.mkdirSync(path.join(testRoot, 'docs'), { recursive: true });
+  fs.writeFileSync(path.join(testRoot, 'docs', 'evidence.md'), 'issue-123\n', 'utf-8');
+  const manager = new ToolManager(testRoot, {
+    allowedToolNames: ['grep'],
+    boundedTask: true,
+  });
+  const result = await manager.executeTool({
+    id: 'bounded-room-grep-2',
+    type: 'function',
+    function: { name: 'grep', arguments: JSON.stringify({ pattern: 'issue-123', path: 'docs' }) },
+  });
+  assert.strictEqual(result.status, 'success');
+});
+
   test('激活角色后基础 ToolManager 仍保持纯 runtime 工具集', () => {
     RoleResolver.activateRole('inspector-cat');
     const manager = new ToolManager();

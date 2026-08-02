@@ -17,6 +17,8 @@ import { SessionStore } from '../utils/session-store';
 import { Metrics } from '../utils/metrics';
 import { ContextCompressor } from './context-compressor';
 import { estimateTokens } from './token-estimator';
+import { resolveModelContextCapacity } from './model-context-capabilities';
+import { resolveStructuredCompressionRelease } from './context-compression-release-policy';
 import { MemoryFinalizer, MemoryFinalizationReason } from '../utils/memory-finalizer';
 import {
   RuntimeIdentityContext,
@@ -78,10 +80,14 @@ export interface HandleMessageOptions {
   messageId?: string;
   /** Runtime identity supplied by the concrete surface or API request. */
   identity?: RuntimeIdentityContext;
+  /** Stable execution identity used to correlate tools, evidence, quality, and cost. */
+  runId?: string;
 }
 
 export interface AgentSessionOptions {
   identity?: RuntimeIdentityContext;
+  /** Optional surface cap. Activated skills may lower it but may not increase it. */
+  maxTurns?: number;
 }
 
 /** 命令处理结果 */
@@ -125,6 +131,7 @@ export class AgentSession {
   private sessionTurnLogger: SessionTurnLogger;
   private compressor: ContextCompressor;
   private defaultRuntimeIdentity: RuntimeIdentityContext;
+  private readonly maxTurnsCap?: number;
 
   constructor(
     public readonly key: string,
@@ -135,8 +142,13 @@ export class AgentSession {
     const type = sessionType || this.extractSessionType(key);
     this.sessionType = type;
     this.sessionTurnLogger = new SessionTurnLogger(type, key);
-    this.compressor = new ContextCompressor(services.aiService);
+    this.compressor = new ContextCompressor(services.aiService, {
+      maxContextTokens: resolveModelContextCapacity().maxPromptTokens,
+    });
     this.defaultRuntimeIdentity = normalizeRuntimeIdentity(options.identity);
+    this.maxTurnsCap = typeof options.maxTurns === 'number' && Number.isFinite(options.maxTurns) && options.maxTurns > 0
+      ? Math.floor(options.maxTurns)
+      : undefined;
   }
 
   private extractSessionType(key: string): string {
@@ -144,6 +156,16 @@ export class AgentSession {
     if (key.startsWith('feishu:')) return 'feishu';
     if (key.startsWith('user:')) return 'weixin';
     return 'chat';
+  }
+
+  private async compactAtSessionBoundary(messages: Message[]): Promise<Message[]> {
+    if (process.env.XIAOBA_CONTEXT_GENERATIVE_COMPRESSION_ENABLED === 'true') {
+      return this.compressor.compactWithFallback(messages);
+    }
+    if (resolveStructuredCompressionRelease().enabled) {
+      return this.compressor.compactDeterministic(messages, 'session boundary pressure');
+    }
+    return this.compressor.compactToolPayloads(messages);
   }
 
   runWithLogContext<T>(fn: () => T): T {
@@ -221,7 +243,7 @@ export class AgentSession {
       if (this.compressor.needsCompaction(this.messages)) {
         Logger.info(`[${this.key}] 超过阈值，开始压缩...`);
         try {
-          this.messages = await this.compressor.compactWithFallback(this.messages);
+          this.messages = await this.compactAtSessionBoundary(this.messages);
           Logger.info(`[${this.key}] 压缩完成，当前消息数: ${this.messages.length}`);
         } catch (err) {
           Logger.error(`[${this.key}] 压缩失败: ${err}`);
@@ -321,6 +343,9 @@ export class AgentSession {
       const messageId = callbacksOrOptions && this.isHandleMessageOptions(callbacksOrOptions)
         ? (callbacksOrOptions as HandleMessageOptions).messageId
         : undefined;
+      const runId = callbacksOrOptions && this.isHandleMessageOptions(callbacksOrOptions)
+        ? (callbacksOrOptions as HandleMessageOptions).runId
+        : undefined;
       const surface = this.resolveSurface(explicitSurface);
       const turnIdentity = this.runtimeIdentity(requestIdentity);
 
@@ -362,6 +387,7 @@ export class AgentSession {
           Logger.error(`[session:${this.key}] distributed lease renewal error: ${String(error)}`);
         });
       }, renewEveryMs);
+      leaseRenewal.unref?.();
       let finalResult: HandleMessageResult | undefined;
 
       // 按"单次消息"统计 metrics，避免跨轮次累积导致定位困难
@@ -376,7 +402,7 @@ export class AgentSession {
         const usage = this.compressor.getUsageInfo(this.messages);
         Logger.info(`[${this.key}] 上下文即将压缩: ${usage.usedTokens}/${usage.maxTokens} tokens (${usage.usagePercent}%)`);
         try {
-          this.messages = await this.compressor.compactWithFallback(this.messages);
+          this.messages = await this.compactAtSessionBoundary(this.messages);
           Logger.info(`[${this.key}] 压缩完成，当前消息数: ${this.messages.length}`);
         } catch (err) {
           Logger.error(`[${this.key}] 压缩失败: ${err}`);
@@ -436,7 +462,10 @@ export class AgentSession {
           this.activeSkillMaxTurns ??= detectedSkill?.metadata.maxTurns;
         }
 
-        const effectiveMaxTurns = this.activeSkillMaxTurns ?? this.detectSkillMaxTurns();
+        const skillMaxTurns = this.activeSkillMaxTurns ?? this.detectSkillMaxTurns();
+        const effectiveMaxTurns = this.maxTurnsCap
+          ? (skillMaxTurns ? Math.min(this.maxTurnsCap, skillMaxTurns) : this.maxTurnsCap)
+          : skillMaxTurns;
         const runner = new ConversationRunner(
           this.services.aiService,
           this.services.toolManager,
@@ -452,6 +481,7 @@ export class AgentSession {
               sessionId: this.key,
               surface,
               permissionProfile: 'strict',
+              ...(runId ? { runId } : {}),
               channel,
               ...(this.services.roleName ? { roleName: this.services.roleName } : {}),
             },
@@ -565,6 +595,7 @@ export class AgentSession {
               ...(structuredResult?.errorCode && { error_code: structuredResult.errorCode }),
               ...(structuredResult?.artifactManifest?.length && { artifact_manifest: structuredResult.artifactManifest }),
               ...(structuredResult?.deliveryEvidence?.length && { delivery_evidence: structuredResult.deliveryEvidence }),
+              ...(structuredResult?.deliveryReceipt && { delivery_receipt: structuredResult.deliveryReceipt }),
               ...(structuredResult?.sandboxEvidence && { sandbox_evidence: structuredResult.sandboxEvidence }),
               ...(structuredResult?.auditEvidence && { audit_evidence: structuredResult.auditEvidence }),
               ...(structuredResult?.evidenceReference && { evidence_reference: structuredResult.evidenceReference }),

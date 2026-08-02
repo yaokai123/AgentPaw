@@ -24,6 +24,7 @@ async function listen(app: express.Express): Promise<{ server: http.Server; base
 describe('Dashboard cost API', () => {
   let server: http.Server | null = null;
   let baseUrl = '';
+  let mysqlCalls: Array<{ sql: string; params: unknown[] }> = [];
 
   beforeEach(async () => {
     process.env = { ...previousEnv };
@@ -31,9 +32,11 @@ describe('Dashboard cost API', () => {
     process.env.XIAOBA_COST_PRESET_PATH = pathForTestPolicy();
     process.env.XIAOBA_COST_BACKEND = 'mysql';
     process.env.XIAOBA_MYSQL_DSN = 'mysql://user:pass@127.0.0.1:3306/xiaoba';
+    mysqlCalls = [];
     CostEventStore.setMysqlModuleForTest({
       createPool: () => ({
-        execute: async (sql: string) => {
+        execute: async (sql: string, params: unknown[] = []) => {
+          mysqlCalls.push({ sql, params });
           if (/SQL_CALC_FOUND_ROWS/.test(sql)) {
             return [[{
               event_id: 'cost-1',
@@ -73,6 +76,8 @@ describe('Dashboard cost API', () => {
             promptTokens: 100,
             completionTokens: 50,
             totalTokens: 150,
+            actualProviderTokens: 150,
+            providerUsageEvents: 1,
             estimatedPromptTokens: 90,
             savedToolDefinitionTokens: 12,
             savedChars: 44,
@@ -99,6 +104,7 @@ describe('Dashboard cost API', () => {
   afterEach(async () => {
     if (server) await new Promise(resolve => server!.close(resolve));
     server = null;
+    await CostEventStore.close();
     process.env = { ...previousEnv };
     CostEventStore.setMysqlModuleForTest(null);
   });
@@ -111,6 +117,7 @@ describe('Dashboard cost API', () => {
     assert.equal(body.total, 8);
     assert.equal(body.events[0].provider, 'deepseek');
     assert.equal(body.aggregates.totals.totalTokens, 150);
+    assert.equal(body.aggregates.totals.actualProviderTokens, 150);
     assert.equal(body.aggregates.byModel['deepseek-chat'], 150);
     assert.equal(body.aggregates.byRole['engineer-cat'], 150);
 
@@ -155,6 +162,29 @@ describe('Dashboard cost API', () => {
     assert.equal(result.status, 200);
     const body = await result.json() as any;
     assert.equal(body.backend, 'mysql');
+  });
+
+  test('exposes tool-schema selections as advisory strategy decisions', async () => {
+    const result = await fetch(`${baseUrl}/api/cost/strategy-decisions?tenantId=tenant-a`);
+    assert.equal(result.status, 200);
+    const body = await result.json() as any;
+    assert.equal(body.mode, 'advisory');
+    assert.match(body.notice, /do not automatically change/);
+    const pageQuery = mysqlCalls.find(call => /SQL_CALC_FOUND_ROWS/.test(call.sql));
+    assert.ok(pageQuery);
+    assert.ok(pageQuery.params.includes('tool_schema_selection'));
+  });
+
+  test('normalizes cost alert query limits and offsets', async () => {
+    const result = await fetch(`${baseUrl}/api/cost/alerts?tenantId=tenant-a&limit=999999&offset=not-a-number&eventType=provider_usage`);
+    assert.equal(result.status, 200);
+    const body = await result.json() as any;
+    assert.equal(body.backend, 'mysql');
+    assert.equal(body.limit, 500);
+    assert.equal(body.offset, 0);
+    const pageQuery = mysqlCalls.find(call => /SQL_CALC_FOUND_ROWS/.test(call.sql));
+    assert.ok(pageQuery);
+    assert.deepEqual(pageQuery.params.slice(-3), ['budget_decision', 500, 0]);
   });
 
   test('manages cost report presets and serves skill quality rollups', async () => {

@@ -7,6 +7,7 @@ import { ToolManager } from '../src/tools/tool-manager';
 import { Logger } from '../src/utils/logger';
 import type { ChatResponse, Message } from '../src/types';
 import type { ToolDefinition } from '../src/types/tool';
+import { closeRuntimeResources } from '../src/utils/runtime-resource-manager';
 
 const projectRoot = process.cwd();
 
@@ -153,8 +154,12 @@ async function main(): Promise<void> {
   if (result.status !== 'pass') process.exit(1);
 }
 
-main().catch(error => {
-  console.error('replay_agent_session: status=fail');
-  console.error(`error=${error.message}`);
-  process.exit(1);
-});
+main()
+  .catch(error => {
+    console.error('replay_agent_session: status=fail');
+    console.error(`error=${error.message}`);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await closeRuntimeResources();
+  });

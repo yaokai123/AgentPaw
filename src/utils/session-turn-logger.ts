@@ -5,6 +5,7 @@ import {
   ToolArtifactManifestItem,
   ToolAuditEvidence,
   ToolDeliveryEvidence,
+  DeliveryReceipt,
   ToolEvidenceReference,
   ToolSandboxEvidence,
   ToolResultStatus,
@@ -24,6 +25,7 @@ interface ArtifactManifestItem extends ToolArtifactManifestItem {
 }
 
 interface DeliveryEvidenceItem extends ToolDeliveryEvidence {}
+interface DeliveryReceiptItem extends DeliveryReceipt {}
 interface SandboxEvidenceItem extends ToolSandboxEvidence {}
 interface AuditEvidenceItem extends ToolAuditEvidence {}
 
@@ -76,6 +78,8 @@ interface ToolCallLog {
   artifactManifest?: ArtifactManifestItem[];
   delivery_evidence?: DeliveryEvidenceItem[];
   deliveryEvidence?: DeliveryEvidenceItem[];
+  delivery_receipt?: DeliveryReceiptItem;
+  deliveryReceipt?: DeliveryReceiptItem;
   sandbox_evidence?: SandboxEvidenceItem;
   sandboxEvidence?: SandboxEvidenceItem;
   audit_evidence?: AuditEvidenceItem;
@@ -202,6 +206,7 @@ export class SessionTurnLogger {
     const deliveryEvidence = deliverySource?.length
       ? deliverySource.map(item => this.normalizeDeliveryEvidence(item))
       : [];
+    const deliveryReceipt = tc.delivery_receipt || tc.deliveryReceipt;
 
     return {
       ...tc,
@@ -211,6 +216,7 @@ export class SessionTurnLogger {
       ...(errorCode && { error_code: errorCode }),
       ...(artifactManifest.length > 0 && { artifact_manifest: artifactManifest }),
       ...(deliveryEvidence.length > 0 && { delivery_evidence: deliveryEvidence }),
+      ...(deliveryReceipt && { delivery_receipt: this.normalizeDeliveryReceipt(deliveryReceipt) }),
       ...((tc.sandbox_evidence || tc.sandboxEvidence) && {
         sandbox_evidence: this.normalizeSandboxEvidence(tc.sandbox_evidence || tc.sandboxEvidence),
       }),
@@ -254,6 +260,13 @@ export class SessionTurnLogger {
     return {
       ...item,
       ...(item.filePath && { filePath: this.redactPath(item.filePath) }),
+      ...(item.chatId && { chatId: this.redactChatId(item.chatId) }),
+    };
+  }
+
+  private normalizeDeliveryReceipt(item: DeliveryReceiptItem): DeliveryReceiptItem {
+    return {
+      ...item,
       ...(item.chatId && { chatId: this.redactChatId(item.chatId) }),
     };
   }

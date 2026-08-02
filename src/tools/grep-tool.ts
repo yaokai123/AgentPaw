@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from 'child_process';
+import { execFile, spawnSync } from 'child_process';
 import * as path from 'path';
 import * as fs from 'fs';
 import { Tool, ToolDefinition, ToolExecutionContext } from '../types/tool';
@@ -89,7 +89,8 @@ export class GrepTool implements Tool {
         offset: { type: 'number', description: '跳过前N行/文件，用于分页（默认 0）', default: 0 }
       },
       required: ['pattern']
-    }
+    },
+    workflow: { eligible: true, sideEffect: 'workspace_read', idempotency: 'idempotent', defaultTimeoutMs: 15_000, retryLimit: 1 },
   };
 
   constructor() {
@@ -159,7 +160,7 @@ export class GrepTool implements Tool {
 
     let output: string;
     try {
-      output = execFileSync('rg', rgArgs, { cwd: context.workingDirectory, encoding: 'utf-8', maxBuffer: 10 * 1024 * 1024, stdio: ['pipe', 'pipe', 'pipe'] }) as string;
+      output = await runSearchCommand('rg', rgArgs, context.workingDirectory);
     } catch (error: any) {
       if (error.status === 1) return this.formatResult({ mode: output_mode, numFiles: 0, filenames: [], content: '', numLines: 0, numMatches: 0 }, pattern, originalPath, globPattern, fileType);
       throw error;
@@ -183,7 +184,7 @@ export class GrepTool implements Tool {
 
     let output: string;
     try {
-      output = execFileSync('grep', grepArgs, { cwd: context.workingDirectory, encoding: 'utf-8', maxBuffer: 10 * 1024 * 1024, stdio: ['pipe', 'pipe', 'pipe'] }) as string;
+      output = await runSearchCommand('grep', grepArgs, context.workingDirectory);
     } catch (error: any) {
       if (error.status === 1) return this.formatResult({ mode: output_mode, numFiles: 0, filenames: [], content: '', numLines: 0, numMatches: 0 }, pattern, originalPath, globPattern, fileType);
       throw error;
@@ -293,4 +294,17 @@ export class GrepTool implements Tool {
     if (mode === 'count') return `找到 ${numMatches} 个匹配，分布在 ${numFiles} 个文件${limitInfo ? ` (${limitInfo})` : ''}:\n模式: ${pattern}\n路径: ${searchPath || '.'}\n${globPattern ? `Glob: ${globPattern}\n` : ''}${fileType ? `类型: ${fileType}\n` : ''}\n` + content;
     return `找到 ${numFiles} 个文件${limitInfo ? ` (${limitInfo})` : ''}:\n模式: ${pattern}\n路径: ${searchPath || '.'}\n${globPattern ? `Glob: ${globPattern}\n` : ''}${fileType ? `类型: ${fileType}\n` : ''}\n` + filenames.map((file, i) => `${(i + 1).toString().padStart(4, ' ')}. ${file}`).join('\n');
   }
+}
+
+function runSearchCommand(command: string, args: string[], cwd: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    execFile(command, args, { cwd, encoding: 'utf-8', maxBuffer: 10 * 1024 * 1024 }, (error, stdout) => {
+      if (!error) {
+        resolve(stdout);
+        return;
+      }
+      if (typeof (error as any).code === 'number') (error as any).status = (error as any).code;
+      reject(error);
+    });
+  });
 }

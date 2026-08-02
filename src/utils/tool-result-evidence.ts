@@ -1,8 +1,11 @@
 import * as path from 'path';
+import * as fs from 'fs';
+import { createHash, randomUUID } from 'crypto';
 import { ContentBlock } from '../types';
 import {
   ToolArtifactManifestItem,
   ToolDeliveryEvidence,
+  DeliveryReceipt,
   ToolExecutionContext,
   ToolOutput,
   ToolStructuredOutput,
@@ -14,6 +17,41 @@ export interface ToolOutputClassification {
   status: ToolResultStatus;
   errorCode?: string;
   retryable?: boolean;
+}
+
+export function deliveryReceiptForTool(
+  toolName: string,
+  args: unknown,
+  context: ToolExecutionContext,
+  ok: boolean,
+  errorCode?: string,
+): DeliveryReceipt | undefined {
+  if (!context.channel || (toolName !== 'send_text' && toolName !== 'send_file')) return undefined;
+  const record = args && typeof args === 'object' ? args as Record<string, unknown> : {};
+  const attemptedAt = new Date().toISOString();
+  const base: DeliveryReceipt = {
+    schemaVersion: 1,
+    receiptId: randomUUID(),
+    type: toolName === 'send_file' ? 'file' : 'text',
+    status: ok ? 'accepted' : 'failed',
+    surface: context.surface,
+    chatId: context.channel.chatId,
+    attemptedAt,
+    ...(errorCode && { errorCode }),
+  };
+  if (toolName !== 'send_file') return base;
+
+  const filePath = typeof record.file_path === 'string' ? record.file_path : '';
+  const resolved = filePath ? (path.isAbsolute(filePath) ? filePath : path.join(context.workingDirectory, filePath)) : '';
+  const fileName = typeof record.file_name === 'string' ? record.file_name : undefined;
+  if (!resolved || !fs.existsSync(resolved)) return { ...base, fileName };
+  const content = fs.readFileSync(resolved);
+  return {
+    ...base,
+    fileName,
+    fileSizeBytes: content.byteLength,
+    sha256: createHash('sha256').update(content).digest('hex'),
+  };
 }
 
 export function isStructuredToolOutput(output: ToolOutput): output is ToolStructuredOutput {
@@ -32,11 +70,14 @@ export function toolOutputContent(output: ToolOutput): string | ContentBlock[] {
 export function classifyToolOutput(output: ToolOutput): ToolOutputClassification {
   if (isStructuredToolOutput(output)) {
     const fallback = classifyToolOutput(output.content);
+    const ok = output.ok ?? fallback.ok;
+    const status = output.status ?? fallback.status;
+    const explicitlySuccessful = ok === true && status === 'success';
     return {
-      ok: output.ok ?? fallback.ok,
-      status: output.status ?? fallback.status,
-      errorCode: output.errorCode ?? fallback.errorCode,
-      retryable: output.retryable ?? fallback.retryable,
+      ok,
+      status,
+      errorCode: output.errorCode ?? (explicitlySuccessful ? undefined : fallback.errorCode),
+      retryable: output.retryable ?? (explicitlySuccessful ? false : fallback.retryable),
     };
   }
 

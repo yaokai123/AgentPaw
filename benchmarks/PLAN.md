@@ -37,6 +37,7 @@ Official SWE-bench integration is tracked under `benchmarks/swebench/`. XiaoBa's
 | Case routing | Done v0 | 已有 `runtime_case` / `skill_case` / `hybrid_case` |
 | Replay case spec | Partial smoke baseline | `benchmarks/smoke/cases/*/case.json` now defines the first deterministic runnable cases; BioBench domain cases are still not started. |
 | AgentSession replay | Partial smoke baseline | `replay:agent-session` runs real `AgentSession.handleMessage()` with scripted provider responses; fixture setup, role activation, tool mocks, and domain cases are still not started. |
+| AgentSession E2E load | Done local baseline | `benchmark:agent-session-load` runs real AgentSession/ConversationRunner/ToolManager/filesystem EvidenceStore with a deterministic Provider Stub and reports concurrency, throughput, P50/P95/P99, errors, duplicate tools, and evidence completeness. |
 | E2E replay subset | Partial | ReviewerCat 已有通用 `reviewer_xiaoba_cli_e2e`，尚未接 BioBench case |
 | Verifiers | Partial smoke baseline | `replay:smoke` includes basic trace, assistant text, artifact manifest, error observability, and privacy smoke verifiers. |
 | Scorecard | Partial smoke baseline | `replay:smoke` writes `scorecard.json`; baseline diff and BioBench scorecard are still not started. |
@@ -46,6 +47,16 @@ Official SWE-bench integration is tracked under `benchmarks/swebench/`. XiaoBa's
 | Spec / Plan governance | Done | `benchmarks/SPEC.md` 已补齐 Current Architecture 和 Target Architecture Mermaid |
 
 ## Milestones
+
+### AgentSession E2E Load Baseline
+
+Status: completed local baseline on 2026-08-02.
+
+- Added `scripts/agent-session-load-benchmark.ts`, package command `benchmark:agent-session-load`, and a focused regression test.
+- Formal run `agent-session-load-2026-08-02T02-59-02-402Z-9e24a5f8` executed concurrency 1/4/8/16, 50 tasks per repeat, and three repeats per level (600 tasks total).
+- All 600 tasks completed with 0 errors, 0 duplicate tool executions, and 100% raw/ledger/canvas evidence completeness.
+- Throughput peaked at 5.01 tasks/s at concurrency 4; concurrency 16 remained correct but reached P95/P99 latency of 5.56/6.52 seconds, so higher concurrency is not a performance promotion result.
+- The lane is filesystem-only and Provider-Stub-only. Live Provider latency, same-session leases, and Redis/MySQL deployment capacity are explicitly out of scope.
 
 ### M0. Catalog Hygiene
 

@@ -118,6 +118,9 @@ async function checkMigrations(connection) {
     '005_tool_authorization_audit.sql',
     '006_tool_audit_resource_dimensions.sql',
     '007_cost_events.sql',
+    '008_execution_run_indexes.sql',
+    '009_execution_run_templates.sql',
+    '010_execution_run_events.sql',
   ];
   try {
     const [rows] = await connection.execute('SELECT version FROM xiaoba_schema_migrations');
@@ -136,6 +139,10 @@ async function checkTables(connection) {
     'xiaoba_task_evidence_objects',
     'xiaoba_tool_authorization_audit',
     'xiaoba_cost_events',
+    'xiaoba_execution_runs',
+    'xiaoba_restricted_dag_templates',
+    'xiaoba_execution_run_events',
+    'xiaoba_execution_write_attempts',
   ];
   const [rows] = await connection.execute(
     `SELECT table_name

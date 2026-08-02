@@ -5,6 +5,10 @@ import { randomUUID } from 'crypto';
 export type IssueStageGateMode = 'auto' | 'manual';
 export type IssueActorKind = 'human' | 'agent' | 'system';
 export type IssueStatus = 'open' | 'closed';
+export type TaskHandoffObservationKind = 'handoff_missing_context' | 'retrieval_miss' | 'duplicate_diagnosis' | 'issue_reopened';
+export type RoleHandoffStatus = 'delivered' | 'reviewed' | 'returned' | 'failed';
+export type RoleHandoffDecision = 'pending' | 'approved' | 'returned' | 'reopened';
+export type TaskDecisionCardVerdict = 'improved' | 'not_improved' | 'invalid';
 
 export interface IssueStageDefinition {
   id: string;
@@ -60,6 +64,35 @@ export interface IssueActivityEvent {
   message: string;
   stageId?: string;
   metadata?: Record<string, unknown>;
+}
+
+export interface RoleHandoffRecord {
+  id: string;
+  issueId: string;
+  timestamp: string;
+  fromRole: string;
+  toRole: string;
+  messageId: string;
+  runId?: string;
+  evidenceRef: string;
+  status: RoleHandoffStatus;
+  summary: string;
+  openRisk?: string;
+  reviewerDecision: RoleHandoffDecision;
+}
+
+export interface TaskDecisionCard {
+  id: string;
+  issueId: string;
+  timestamp: string;
+  sourceObservationId: string;
+  evidenceRef: string;
+  query: string;
+  decisionSummary: string;
+  baselineOutcome: string;
+  cardAssistedOutcome: string;
+  reviewerVerdict: TaskDecisionCardVerdict;
+  reviewerId: string;
 }
 
 export interface AgentWorkstationCard {
@@ -217,6 +250,192 @@ export class IssueTrackerStore {
     });
   }
 
+  assign(issueId: string, assigneeId: string, message = 'Issue assigned'): IssueRecord {
+    const doc = this.load();
+    const issue = doc.issues.find(item => item.id === issueId);
+    if (!issue) throw new Error(`Unknown issue: ${issueId}`);
+    issue.assigneeKind = 'agent';
+    issue.assigneeId = normalizeText(assigneeId, 'assigneeId', 120);
+    issue.updatedAt = new Date().toISOString();
+    this.appendActivity({ issueId, type: 'issue_routed', actorKind: 'system', actorId: 'tool-quality-router', message, metadata: { assigneeId: issue.assigneeId } });
+    this.save(doc);
+    return issue;
+  }
+
+  reopen(issueId: string, actorId = 'reviewer-cat', comment = 'Reviewer reopened issue'): IssueRecord {
+    const doc = this.load();
+    const issue = doc.issues.find(item => item.id === issueId);
+    if (!issue) throw new Error(`Unknown issue: ${issueId}`);
+    issue.status = 'open';
+    issue.updatedAt = new Date().toISOString();
+    this.appendActivity({ issueId, type: 'issue_reopened', actorKind: 'agent', actorId, message: comment });
+    this.save(doc);
+    return issue;
+  }
+
+  recordTaskHandoffObservation(input: {
+    issueId: string;
+    kind: TaskHandoffObservationKind;
+    message: string;
+    evidenceRef: string;
+    actorId?: string;
+  }): IssueActivityEvent {
+    const doc = this.load();
+    if (!doc.issues.some(issue => issue.id === input.issueId)) throw new Error(`Unknown issue: ${input.issueId}`);
+    if (!['handoff_missing_context', 'retrieval_miss', 'duplicate_diagnosis', 'issue_reopened'].includes(input.kind)) {
+      throw new Error(`Invalid task handoff observation kind: ${input.kind}`);
+    }
+    const evidenceRef = normalizeText(input.evidenceRef, 'evidenceRef', 1000);
+    return this.appendActivity({
+      issueId: input.issueId,
+      type: 'task_handoff_observation',
+      actorKind: 'human',
+      actorId: normalizeText(input.actorId || 'dashboard', 'actorId', 120),
+      message: normalizeText(input.message, 'message', 2000),
+      metadata: {
+        observationKind: input.kind,
+        evidenceRef,
+        confirmed: true,
+      },
+    });
+  }
+
+  recordTaskDecisionCard(input: {
+    issueId: string;
+    sourceObservationId: string;
+    evidenceRef: string;
+    query: string;
+    decisionSummary: string;
+    baselineOutcome: string;
+    cardAssistedOutcome: string;
+    reviewerVerdict: TaskDecisionCardVerdict;
+    reviewerId?: string;
+  }): TaskDecisionCard {
+    const doc = this.load();
+    if (!doc.issues.some(issue => issue.id === input.issueId)) throw new Error(`Unknown issue: ${input.issueId}`);
+    const source = this.listActivity().find(event => event.id === input.sourceObservationId && event.issueId === input.issueId);
+    if (!source || source.type !== 'task_handoff_observation' || source.metadata?.confirmed !== true) {
+      throw new Error('Decision card must cite a confirmed handoff observation on the same issue.');
+    }
+    if (!['improved', 'not_improved', 'invalid'].includes(input.reviewerVerdict)) throw new Error('Invalid decision card reviewer verdict.');
+    const event = this.appendActivity({
+      issueId: input.issueId,
+      type: 'task_decision_card',
+      actorKind: 'human',
+      actorId: normalizeText(input.reviewerId || 'reviewer-cat', 'reviewerId', 120),
+      message: normalizeText(input.decisionSummary, 'decisionSummary', 1000),
+      metadata: {
+        sourceObservationId: source.id,
+        evidenceRef: normalizeText(input.evidenceRef, 'evidenceRef', 1000),
+        query: normalizeText(input.query, 'query', 500),
+        baselineOutcome: normalizeText(input.baselineOutcome, 'baselineOutcome', 1000),
+        cardAssistedOutcome: normalizeText(input.cardAssistedOutcome, 'cardAssistedOutcome', 1000),
+        reviewerVerdict: input.reviewerVerdict,
+        evaluatedOnRealSample: true,
+      },
+    });
+    return this.toTaskDecisionCard(event);
+  }
+
+  listTaskDecisionCards(): TaskDecisionCard[] {
+    return this.listActivity(5000)
+      .filter(event => event.type === 'task_decision_card' && event.metadata?.evaluatedOnRealSample === true)
+      .map(event => this.toTaskDecisionCard(event));
+  }
+
+  listP3Evidence(): IssueActivityEvent[] {
+    return this.listActivity(5000);
+  }
+
+  recordRoleHandoff(input: {
+    issueId: string;
+    fromRole: string;
+    toRole: string;
+    messageId: string;
+    runId?: string;
+    evidenceRef: string;
+    status: RoleHandoffStatus;
+    summary: string;
+    openRisk?: string;
+    reviewerDecision?: RoleHandoffDecision;
+    actorId?: string;
+  }): RoleHandoffRecord {
+    const doc = this.load();
+    if (!doc.issues.some(issue => issue.id === input.issueId)) throw new Error(`Unknown issue: ${input.issueId}`);
+    if (!['delivered', 'reviewed', 'returned', 'failed'].includes(input.status)) throw new Error(`Invalid role handoff status: ${input.status}`);
+    const reviewerDecision = input.reviewerDecision || 'pending';
+    if (!['pending', 'approved', 'returned', 'reopened'].includes(reviewerDecision)) throw new Error(`Invalid reviewer decision: ${reviewerDecision}`);
+    const fromRole = normalizeText(input.fromRole, 'fromRole', 120);
+    const toRole = normalizeText(input.toRole, 'toRole', 120);
+    const messageId = normalizeText(input.messageId, 'messageId', 200);
+    const evidenceRef = normalizeText(input.evidenceRef, 'evidenceRef', 1000);
+    const summary = normalizeText(input.summary, 'summary', 2000);
+    const runId = String(input.runId || '').trim().slice(0, 200) || undefined;
+    const openRisk = String(input.openRisk || '').trim().slice(0, 1000) || undefined;
+    const event = this.appendActivity({
+      issueId: input.issueId,
+      type: 'role_handoff',
+      actorKind: 'agent',
+      actorId: normalizeText(input.actorId || fromRole, 'actorId', 120),
+      message: summary,
+      metadata: { fromRole, toRole, messageId, runId, evidenceRef, status: input.status, openRisk, reviewerDecision },
+    });
+    return { id: event.id, issueId: event.issueId, timestamp: event.timestamp, fromRole, toRole, messageId, runId, evidenceRef, status: input.status, summary, openRisk, reviewerDecision };
+  }
+
+  listRoleHandoffs(issueId: string): RoleHandoffRecord[] {
+    const doc = this.load();
+    if (!doc.issues.some(issue => issue.id === issueId)) throw new Error(`Unknown issue: ${issueId}`);
+    return this.listActivity()
+      .filter(event => event.issueId === issueId && event.type === 'role_handoff')
+      .map(event => ({
+        id: event.id,
+        issueId: event.issueId,
+        timestamp: event.timestamp,
+        fromRole: String(event.metadata?.fromRole || ''),
+        toRole: String(event.metadata?.toRole || ''),
+        messageId: String(event.metadata?.messageId || ''),
+        runId: event.metadata?.runId ? String(event.metadata.runId) : undefined,
+        evidenceRef: String(event.metadata?.evidenceRef || ''),
+        status: event.metadata?.status as RoleHandoffStatus,
+        summary: event.message,
+        openRisk: event.metadata?.openRisk ? String(event.metadata.openRisk) : undefined,
+        reviewerDecision: (event.metadata?.reviewerDecision || 'pending') as RoleHandoffDecision,
+      }));
+  }
+
+  activeStage(issueId: string): { issue: IssueRecord; stage: IssueStageDefinition } {
+    const doc = this.load();
+    const issue = doc.issues.find(item => item.id === issueId);
+    if (!issue) throw new Error(`Unknown issue: ${issueId}`);
+    const state = issue.stageStates.find(item => item.status === 'active');
+    if (!state) throw new Error(`Issue ${issueId} has no active stage.`);
+    const stage = doc.stages.find(item => item.id === state.stageId);
+    if (!stage) throw new Error(`Missing stage definition: ${state.stageId}`);
+    return { issue, stage };
+  }
+
+  recordExecutionRun(input: {
+    issueId: string;
+    stageId: string;
+    runId: string;
+    status: string;
+    message: string;
+    actorId?: string;
+  }): IssueActivityEvent {
+    const { stage } = this.activeStage(input.issueId);
+    if (stage.id !== input.stageId) throw new Error(`Issue ${input.issueId} is not active at stage ${input.stageId}.`);
+    return this.appendActivity({
+      issueId: input.issueId,
+      type: 'execution_run',
+      actorKind: 'system',
+      actorId: input.actorId || 'execution-runtime',
+      stageId: input.stageId,
+      message: normalizeText(input.message, 'message', 2000),
+      metadata: { runId: input.runId, status: input.status },
+    });
+  }
+
   private enterNextStage(doc: IssueTrackerDocument, issue: IssueRecord, actorId: string, reason: string): void {
     const next = issue.stageStates.find(stage => stage.status === 'pending');
     if (!next) {
@@ -304,7 +523,7 @@ export class IssueTrackerStore {
     fs.writeFileSync(filePath, `${JSON.stringify(doc, null, 2)}\n`, 'utf-8');
   }
 
-  private listActivity(): IssueActivityEvent[] {
+  private listActivity(limit = 300): IssueActivityEvent[] {
     const filePath = this.activityPath();
     if (!fs.existsSync(filePath)) return [];
     return fs.readFileSync(filePath, 'utf-8')
@@ -314,7 +533,7 @@ export class IssueTrackerStore {
         try { return JSON.parse(line) as IssueActivityEvent; } catch { return null; }
       })
       .filter(Boolean)
-      .slice(-300)
+      .slice(-Math.max(1, Math.min(limit, 5000)))
       .reverse() as IssueActivityEvent[];
   }
 
@@ -328,6 +547,22 @@ export class IssueTrackerStore {
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
     fs.appendFileSync(filePath, `${JSON.stringify(event)}\n`, 'utf-8');
     return event;
+  }
+
+  private toTaskDecisionCard(event: IssueActivityEvent): TaskDecisionCard {
+    return {
+      id: event.id,
+      issueId: event.issueId,
+      timestamp: event.timestamp,
+      sourceObservationId: String(event.metadata?.sourceObservationId || ''),
+      evidenceRef: String(event.metadata?.evidenceRef || ''),
+      query: String(event.metadata?.query || ''),
+      decisionSummary: event.message,
+      baselineOutcome: String(event.metadata?.baselineOutcome || ''),
+      cardAssistedOutcome: String(event.metadata?.cardAssistedOutcome || ''),
+      reviewerVerdict: event.metadata?.reviewerVerdict as TaskDecisionCardVerdict,
+      reviewerId: event.actorId,
+    };
   }
 
   private listWorkstations(doc: IssueTrackerDocument): AgentWorkstationCard[] {

@@ -25,6 +25,8 @@ export interface ChatConfig {
   model?: string;
   temperature?: number;
   maxTokens?: number;
+  thinkingMode?: 'enabled' | 'disabled';
+  responseFormat?: 'json_object';
   provider?: 'openai' | 'anthropic';
   feishu?: {
     appId?: string;

@@ -8,7 +8,8 @@ import { buildCostEventRow, CostEventStore } from '../src/utils/cost-event-store
 const previousEnv = { ...process.env };
 
 describe('CostEventStore', () => {
-  afterEach(() => {
+  afterEach(async () => {
+    await CostEventStore.close();
     process.env = { ...previousEnv };
     CostEventStore.setMysqlModuleForTest(null);
   });
@@ -61,6 +62,8 @@ describe('CostEventStore', () => {
     assert.equal(result.backend, 'jsonl');
     assert.equal(result.total, 2);
     assert.equal(result.aggregates.totals.totalTokens, 15);
+    assert.equal(result.aggregates.totals.actualProviderTokens, 15);
+    assert.equal(result.aggregates.totals.providerUsageEvents, 1);
     assert.equal(result.aggregates.totals.savedToolDefinitionTokens, 42);
     assert.equal(result.aggregates.byTenant['tenant-a'], 15);
     assert.equal(result.aggregates.byRole.unknown, 15);
@@ -113,6 +116,8 @@ describe('CostEventStore', () => {
             promptTokens: 20,
             completionTokens: 10,
             totalTokens: 30,
+            actualProviderTokens: 30,
+            providerUsageEvents: 1,
             estimatedPromptTokens: 100,
             savedToolDefinitionTokens: 7,
             savedChars: 9,
@@ -138,5 +143,57 @@ describe('CostEventStore', () => {
     assert.equal(result.aggregates.totals.savedToolDefinitionTokens, 7);
     assert.equal(result.aggregates.byProvider.deepseek, 30);
     assert.equal(result.aggregates.byRole['engineer-cat'], 30);
+  });
+
+  test('falls back to local cost events when MySQL query is unavailable', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'xiaoba-cost-events-fallback-'));
+    process.env.XIAOBA_COST_BACKEND = 'jsonl';
+    process.env.XIAOBA_COST_LOG_ROOT = root;
+    await CostEventStore.record({
+      eventType: 'provider_usage',
+      provider: 'deepseek',
+      model: 'deepseek-chat',
+      totalTokens: 12,
+      identity: { tenantId: 'tenant-fallback' },
+    });
+    process.env.XIAOBA_COST_BACKEND = 'mysql';
+    process.env.XIAOBA_MYSQL_DSN = 'mysql://user:pass@127.0.0.1:3306/xiaoba';
+    CostEventStore.setMysqlModuleForTest({
+      createPool: () => ({
+        execute: async () => {
+          throw new Error('mysql unavailable');
+        },
+      }),
+    });
+
+    const result = await CostEventStore.query({ tenantId: 'tenant-fallback' });
+
+    assert.equal(result.backend, 'jsonl');
+    assert.equal(result.total, 1);
+    assert.match(result.fallbackReason || '', /mysql unavailable/);
+    assert.equal(result.events[0].totalTokens, 12);
+
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  test('clamps invalid local pagination offsets', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'xiaoba-cost-events-offset-'));
+    process.env.XIAOBA_COST_BACKEND = 'jsonl';
+    process.env.XIAOBA_COST_LOG_ROOT = root;
+    await CostEventStore.record({
+      eventType: 'provider_usage',
+      provider: 'deepseek',
+      model: 'deepseek-chat',
+      totalTokens: 1,
+    });
+
+    const result = await CostEventStore.query({ limit: 9999, offset: Number.NaN });
+
+    assert.equal(result.backend, 'jsonl');
+    assert.equal(result.limit, 500);
+    assert.equal(result.offset, 0);
+    assert.equal(result.events.length, 1);
+
+    fs.rmSync(root, { recursive: true, force: true });
   });
 });

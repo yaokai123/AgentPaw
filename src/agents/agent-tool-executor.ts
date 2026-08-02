@@ -3,6 +3,7 @@ import {
   artifactManifestForTool,
   classifyToolOutput,
   deliveryEvidenceForTool,
+  deliveryReceiptForTool,
   isStructuredToolOutput,
   toolOutputContent,
 } from '../utils/tool-result-evidence';
@@ -119,6 +120,8 @@ export class AgentToolExecutor implements ToolExecutor {
           ?? artifactManifestForTool(name, args, context, classification.ok),
         deliveryEvidence: structuredOutput?.deliveryEvidence
           ?? deliveryEvidenceForTool(name, args, context, classification.ok),
+        deliveryReceipt: structuredOutput?.deliveryReceipt
+          ?? deliveryReceiptForTool(name, args, context, classification.ok, classification.errorCode),
         sandboxEvidence: structuredOutput?.sandboxEvidence,
         auditEvidence: authorization.auditEvidence,
         newMessages: structuredOutput?.newMessages,

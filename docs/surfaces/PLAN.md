@@ -64,17 +64,18 @@ flowchart LR
 4. Dashboard/Pet visible history: partial and implemented for current Dashboard/Pet chat paths.
 5. Auth and permission boundary for local HTTP/control surfaces: partial through Dashboard token protection and service probes.
 6. Dashboard frontend token persistence UX: completed.
-7. File delivery evidence contract across IM/Pet/Dashboard: not started.
+7. File delivery evidence contract across IM/Pet/Dashboard: completed core baseline. `send_file` emits a structured DeliveryReceipt once a channel callback accepts or rejects the handoff; platform-specific delivery ids and recipient-open confirmation remain pending.
 8. Surface contract gate in tests/benchmarks: partial through product E2E; deeper surface matrix remains.
 9. Feishu real-channel canary: completed, including gateway preflight/retry, Feishu/Lark domain selection, verified socket readiness, exact challenge matching, unrelated-message isolation, provider-free strict acknowledgement, timeout handling, WebSocket shutdown, and a passing real external report.
 10. Surface runtime identity propagation: completed baseline for CLI, Feishu, Weixin, Pet, and Dashboard Room. Surface adapters now derive tenant/workspace/user/agent/session identity before invoking `AgentSession`, and message sessions refresh identity for restored sessions.
+11. Dashboard Issue-scoped cross-role delivery timeline: completed baseline; renders bounded Issue activity metadata and evidence references without raw tool output.
 
 ## Next Steps
 
 - Extend readiness probes to Feishu/Weixin when their startup can run without real platform credentials.
 - Add shared tests for `surface`, session key, callback delivery, and fallback behavior.
 - Use surface runtime identity as the producer dimension for cost events and tenant-backed Dashboard audit views.
-- Promote file upload/download and `send_file` evidence into structured state/evidence records.
+- Add platform-specific delivery ids and optional recipient-open confirmation to DeliveryReceipt without conflating either with callback acceptance.
 - Keep Dashboard-specific UI and Room details outside this cross-surface plan.
 
 ## Owners
@@ -109,6 +110,8 @@ flowchart LR
 - 2026-06-11: A credentialed required run reached Feishu but failed before message delivery: gateway code `1000040351` (`system busy`) was followed by SDK `1.59.0` reading missing `ClientConfig.PingInterval`. Report: `data/canary/channels/feishu-2026-06-11T06-03-54-719Z-a2905ac2/report.json`. This evidence invalidated the previous assumption that `WSClient.start()` implied readiness.
 - 2026-06-11: Completed the real Feishu channel round trip. Gateway preflight returned `code=0`, the WebSocket reached `OPEN`, a real private-message `im.message.receive_v1` event matched the exact challenge, the bot sent the strict acknowledgement, and shutdown closed the socket. Passing report: `data/canary/channels/feishu-2026-06-11T07-44-08-021Z-97c1f8b8/report.json`. The run also exposed and then fixed canary isolation so unrelated messages no longer enter `AgentSession`.
 - 2026-06-18: Added surface runtime identity propagation for CLI, Feishu, Weixin, Pet, and Dashboard Room entrypoints. Verification: `npm.cmd run build` passed, and targeted runtime identity plus AgentSession log tests passed 8/8 with local state backends.
+- 2026-07-19: Added the Issue Tracker cross-role delivery form and timeline backed by `role_handoff` activity events. The live-server API regression test and TypeScript build passed; Development Issue `issue-20260719141726-99ded5ee` is awaiting human acceptance.
+- 2026-07-25: Added core `send_file` DeliveryReceipt evidence: session JSONL now records a redacted receipt with a stable attempt id, accepted/failed state, surface, timestamp, and available file hash/size. Verification: targeted executor/contract tests, build, and docs gate pending this update.
 
 ## Risks / Open Questions
 

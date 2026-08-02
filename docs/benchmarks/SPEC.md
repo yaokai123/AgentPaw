@@ -26,7 +26,7 @@ flowchart LR
 
     subgraph Gates["release gates"]
         DocsGate["docs:gate"]
-        ReleaseGate["release:gate"]
+        ReleaseGate["release:gate\nisolated contract roots"]
         Replay["replay lanes"]
         Scorecards["scorecards and reports"]
     end

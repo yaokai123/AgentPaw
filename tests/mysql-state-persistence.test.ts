@@ -299,6 +299,7 @@ describe('MySQL state persistence mapping', () => {
       assert.ok(executions.some(item => /INSERT INTO xiaoba_tool_authorization_audit/.test(item.sql)));
     } finally {
       MysqlStatePersistence.setMysqlModuleForTest(null);
+      await ToolAuditStore.close();
       ToolAuditStore.setMysqlModuleForTest(null);
       if (previousEnabled === undefined) delete process.env.XIAOBA_EVIDENCE_MYSQL_ENABLED;
       else process.env.XIAOBA_EVIDENCE_MYSQL_ENABLED = previousEnabled;

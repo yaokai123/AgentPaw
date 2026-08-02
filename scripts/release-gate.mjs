@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -49,11 +49,12 @@ function resolveReportPath(outArg) {
 
 const reportPath = resolveReportPath(options.out);
 const outputDir = path.dirname(reportPath);
+const isolatedGateRoot = mkdtempSync(path.join(os.tmpdir(), 'xiaoba-release-gate-'));
 
 const defaultCommands = [
   { id: 'docs_gate', command: ['node', 'scripts/docs-gate.mjs'] },
   { id: 'ops_health', command: ['npm', 'run', 'ops:health'] },
-  { id: 'contract_smoke', command: ['npm', 'run', 'contract:smoke'] },
+  { id: 'contract_smoke', command: ['npm', 'run', 'contract:smoke'], env: localStateEnv() },
   { id: 'replay_smoke', command: ['npm', 'run', 'replay:smoke'], env: localStateEnv() },
   { id: 'replay_agent_session', command: ['npm', 'run', 'replay:agent-session'], env: localStateEnv() },
   { id: quick ? 'replay_product_quick' : 'replay_product_full', command: ['npm', 'run', quick ? 'replay:product:quick:baseline' : 'replay:product:full:baseline'], env: localStateEnv() },
@@ -73,6 +74,11 @@ function localStateEnv() {
     XIAOBA_MEMORY_MYSQL_ENABLED: 'false',
     XIAOBA_EVIDENCE_MYSQL_ENABLED: 'false',
     XIAOBA_SESSION_LOG_STDOUT: 'false',
+    // The release contract scans only this gate's isolated evidence roots.
+    // Historical local logs remain available to Inspector workflows, but cannot
+    // turn a candidate release red because of unrelated legacy records.
+    XIAOBA_CONTRACT_LOG_ROOT: path.join(isolatedGateRoot, 'logs', 'sessions'),
+    XIAOBA_CONTRACT_EVIDENCE_ROOT: path.join(isolatedGateRoot, 'data', 'evidence'),
   };
 }
 
@@ -278,6 +284,11 @@ const report = {
           workflow: process.env.GITHUB_WORKFLOW,
         }
       : undefined,
+  },
+  isolation: {
+    contractLogRoot: path.relative(projectRoot, isolatedGateRoot).startsWith('..')
+      ? 'temporary isolated workspace'
+      : path.relative(projectRoot, isolatedGateRoot),
   },
   summary: {
     totalSteps: commandConfig.commands.length,

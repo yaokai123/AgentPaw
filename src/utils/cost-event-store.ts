@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { createHash } from 'crypto';
 import { resolveStateBackendConfig } from './state-backend-config';
+import { clampOffset, clampPositiveInteger } from './pagination';
 import {
   normalizeRuntimeIdentity,
   runtimeIdentityRecord,
@@ -25,6 +26,7 @@ export type CostEventType =
   | 'prompt_estimate'
   | 'tool_schema_selection'
   | 'evidence_reference'
+  | 'context_pressure'
   | 'budget_decision';
 
 export interface CostEventInput {
@@ -49,6 +51,7 @@ export interface CostEventInput {
   budgetDecision?: string;
   cacheHit?: boolean | null;
   identity?: RuntimeIdentityContext;
+  runId?: string;
   sessionType?: string;
   turn?: number;
   metadata?: Record<string, unknown>;
@@ -82,6 +85,7 @@ export interface CostEventRow {
   sessionId: string | null;
   sessionType: string | null;
   taskId: string | null;
+  runId: string | null;
   roleName: string | null;
   turn: number | null;
   metadataJson: string;
@@ -96,6 +100,7 @@ export interface CostEventQuery {
   eventType?: string;
   roleName?: string;
   skillName?: string;
+  runId?: string;
   from?: string;
   to?: string;
   limit?: number;
@@ -108,11 +113,14 @@ export interface CostEventQueryResult {
   total: number;
   limit: number;
   offset: number;
+  fallbackReason?: string;
   aggregates: {
     totals: {
       promptTokens: number;
       completionTokens: number;
       totalTokens: number;
+      actualProviderTokens: number;
+      providerUsageEvents: number;
       estimatedPromptTokens: number;
       savedToolDefinitionTokens: number;
       savedChars: number;
@@ -145,9 +153,9 @@ export class CostEventStore {
            prompt_tokens, completion_tokens, total_tokens, estimated_prompt_tokens,
            tool_definition_tokens, selected_tool_definition_tokens, saved_tool_definition_tokens,
            raw_chars, reference_chars, saved_chars, estimated_cost_usd, budget_decision, cache_hit,
-           tenant_id, workspace_id, user_id, agent_id, session_id, session_type, task_id, role_name,
+           tenant_id, workspace_id, user_id, agent_id, session_id, session_type, task_id, run_id, role_name,
            turn_number, metadata_json)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS JSON))
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS JSON))
          ON DUPLICATE KEY UPDATE
            occurred_at = VALUES(occurred_at),
            prompt_tokens = VALUES(prompt_tokens),
@@ -169,7 +177,7 @@ export class CostEventStore {
           row.rawChars, row.referenceChars, row.savedChars, row.estimatedCostUsd, row.budgetDecision,
           row.cacheHit === null ? null : row.cacheHit ? 1 : 0,
           row.tenantId, row.workspaceId, row.userId, row.agentId, row.sessionId, row.sessionType,
-          row.taskId, row.roleName, row.turn, row.metadataJson,
+          row.taskId, row.runId, row.roleName, row.turn, row.metadataJson,
         ],
       );
       return row;
@@ -186,7 +194,18 @@ export class CostEventStore {
   }
 
   static async query(query: CostEventQuery = {}): Promise<CostEventQueryResult> {
-    if (shouldUseMysql()) return queryMysql(query);
+    if (shouldUseMysql()) {
+      try {
+        return await queryMysql(query);
+      } catch (error: any) {
+        if (process.env.XIAOBA_COST_QUERY_FALLBACK === '0') throw error;
+        const fallback = queryLocal(query);
+        return {
+          ...fallback,
+          fallbackReason: error?.message || String(error),
+        };
+      }
+    }
     return queryLocal(query);
   }
 
@@ -198,6 +217,7 @@ export class CostEventStore {
 
 export function buildCostEventRow(input: CostEventInput): CostEventRow {
   const identity = runtimeIdentityRecord(normalizeRuntimeIdentity(input.identity));
+  const runId = nullableText(input.runId) || nullableText((input.metadata || {}).runId);
   const promptTokens = positiveInt(input.promptTokens);
   const completionTokens = positiveInt(input.completionTokens);
   const totalTokens = positiveInt(input.totalTokens) || promptTokens + completionTokens;
@@ -235,6 +255,7 @@ export function buildCostEventRow(input: CostEventInput): CostEventRow {
     sessionId: identity?.sessionId || null,
     sessionType: nullableText(input.sessionType),
     taskId: identity?.taskId || null,
+    runId,
     roleName: identity?.roleName || null,
     turn: typeof input.turn === 'number' ? input.turn : null,
     metadataJson: JSON.stringify(metadata),
@@ -252,8 +273,8 @@ export function costRowsToCsv(rows: CostEventRow[]): string {
 
 async function queryMysql(query: CostEventQuery): Promise<CostEventQueryResult> {
   const client = await ensurePool();
-  const limit = clamp(query.limit, 100, 500);
-  const offset = Math.max(0, Number(query.offset || 0));
+  const limit = clampPositiveInteger(query.limit, 100, 500);
+  const offset = clampOffset(query.offset);
   const { where, params } = buildWhereClause(query);
   const [rows] = await client.execute(
     `SELECT SQL_CALC_FOUND_ROWS *
@@ -285,8 +306,8 @@ async function queryMysql(query: CostEventQuery): Promise<CostEventQueryResult> 
 }
 
 function queryLocal(query: CostEventQuery): CostEventQueryResult {
-  const limit = clamp(query.limit, 100, 500);
-  const offset = Math.max(0, Number(query.offset || 0));
+  const limit = clampPositiveInteger(query.limit, 100, 500);
+  const offset = clampOffset(query.offset);
   const events = readLocalCostEvents().filter(row => costRowMatches(row, query));
   events.sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)));
   return {
@@ -350,6 +371,7 @@ function buildWhereClause(query: CostEventQuery): { where: string; params: unkno
     ['tenantId', 'tenant_id'],
     ['workspaceId', 'workspace_id'],
     ['userId', 'user_id'],
+    ['runId', 'run_id'],
     ['provider', 'provider'],
     ['model', 'model'],
     ['eventType', 'event_type'],
@@ -379,6 +401,8 @@ async function queryTotals(client: MysqlPool, where: string, params: unknown[]):
        COALESCE(SUM(prompt_tokens), 0) AS promptTokens,
        COALESCE(SUM(completion_tokens), 0) AS completionTokens,
        COALESCE(SUM(total_tokens), 0) AS totalTokens,
+       COALESCE(SUM(CASE WHEN event_type = 'provider_usage' THEN total_tokens ELSE 0 END), 0) AS actualProviderTokens,
+       COALESCE(SUM(CASE WHEN event_type = 'provider_usage' THEN 1 ELSE 0 END), 0) AS providerUsageEvents,
        COALESCE(SUM(estimated_prompt_tokens), 0) AS estimatedPromptTokens,
        COALESCE(SUM(saved_tool_definition_tokens), 0) AS savedToolDefinitionTokens,
        COALESCE(SUM(saved_chars), 0) AS savedChars,
@@ -392,7 +416,7 @@ async function queryTotals(client: MysqlPool, where: string, params: unknown[]):
 
 async function queryAggregate(client: MysqlPool, column: string, where: string, params: unknown[]): Promise<Record<string, number>> {
   const [rows] = await client.execute(
-    `SELECT ${column} AS label, COALESCE(SUM(total_tokens), COUNT(*)) AS value
+    `SELECT ${column} AS label, COALESCE(SUM(total_tokens), 0) AS value
      FROM xiaoba_cost_events
      ${where}
      GROUP BY ${column}
@@ -411,6 +435,7 @@ function aggregateCostRows(events: CostEventRow[]): CostEventQueryResult['aggreg
     acc.promptTokens += row.promptTokens;
     acc.completionTokens += row.completionTokens;
     acc.totalTokens += row.totalTokens;
+    if (row.eventType === 'provider_usage') { acc.actualProviderTokens += row.totalTokens; acc.providerUsageEvents += 1; }
     acc.estimatedPromptTokens += row.estimatedPromptTokens;
     acc.savedToolDefinitionTokens += row.savedToolDefinitionTokens;
     acc.savedChars += row.savedChars;
@@ -439,7 +464,7 @@ function aggregateBy(events: CostEventRow[], key: keyof CostEventRow): Record<st
 
 function costRowMatches(row: CostEventRow, query: CostEventQuery): boolean {
   const fields: Array<[keyof CostEventQuery, keyof CostEventRow]> = [
-    ['tenantId', 'tenantId'], ['workspaceId', 'workspaceId'], ['userId', 'userId'],
+    ['tenantId', 'tenantId'], ['workspaceId', 'workspaceId'], ['userId', 'userId'], ['runId', 'runId'],
     ['provider', 'provider'], ['model', 'model'], ['eventType', 'eventType'],
     ['roleName', 'roleName'], ['skillName', 'skillName'],
   ];
@@ -481,6 +506,7 @@ function mysqlRowToCostRow(row: any): CostEventRow {
     sessionId: nullableText(row.session_id),
     sessionType: nullableText(row.session_type),
     taskId: nullableText(row.task_id),
+    runId: nullableText(row.run_id),
     roleName: nullableText(row.role_name),
     turn: row.turn_number === null || row.turn_number === undefined ? null : Number(row.turn_number),
     metadataJson: typeof row.metadata_json === 'string' ? row.metadata_json : JSON.stringify(row.metadata_json || {}),
@@ -492,6 +518,8 @@ function totalsFromRow(row: any): CostEventQueryResult['aggregates']['totals'] {
     promptTokens: Number(row?.promptTokens || row?.prompt_tokens || 0),
     completionTokens: Number(row?.completionTokens || row?.completion_tokens || 0),
     totalTokens: Number(row?.totalTokens || row?.total_tokens || 0),
+    actualProviderTokens: Number(row?.actualProviderTokens || row?.actual_provider_tokens || 0),
+    providerUsageEvents: Number(row?.providerUsageEvents || row?.provider_usage_events || 0),
     estimatedPromptTokens: Number(row?.estimatedPromptTokens || row?.estimated_prompt_tokens || 0),
     savedToolDefinitionTokens: Number(row?.savedToolDefinitionTokens || row?.saved_tool_definition_tokens || 0),
     savedChars: Number(row?.savedChars || row?.saved_chars || 0),
@@ -567,12 +595,6 @@ function positiveInt(value: unknown): number {
 function nullableText(value: unknown): string | null {
   const text = String(value || '').trim();
   return text || null;
-}
-
-function clamp(value: unknown, fallback: number, max: number): number {
-  const parsed = Number.parseInt(String(value || ''), 10);
-  if (!Number.isFinite(parsed) || parsed <= 0) return fallback;
-  return Math.min(parsed, max);
 }
 
 function csvCell(value: unknown): string {

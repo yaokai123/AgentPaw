@@ -1,5 +1,19 @@
 # Evaluation Gates SPEC
 
+## AgentSession End-to-End Load Lane
+
+`npm run benchmark:agent-session-load` measures the maintained local path
+`AgentSession -> Provider Stub -> ConversationRunner -> ToolManager -> filesystem EvidenceStore`.
+Each task must make exactly two deterministic provider calls, execute one named tool exactly once,
+and retain raw, ledger, and canvas evidence references. The runner emits JSON and Markdown reports
+with throughput, P50/P95/P99 latency, error rate, duplicate tool executions, and evidence completeness
+for configurable concurrency levels.
+
+This is a contract and local-capacity benchmark, not a remote-model throughput claim. Every task uses
+a unique session id; same-session lease contention and Redis/MySQL deployment capacity remain separate
+lanes. A level passes only when every task completes, error count and duplicate execution count are zero,
+and evidence completeness is 100%.
+
 状态：Active
 最后更新：2026-05-30
 适用范围：XiaoBa 的评测回归层，包括 `benchmarks/`、`tests/`、replay、verifier、scorecard 和 release gate。
@@ -52,6 +66,8 @@ flowchart LR
         Catalog["trace catalog"]
         Episodes["episodes / cases metadata"]
         DatasetCard["dataset card"]
+        AgentLoad["AgentSession E2E load lane"]
+        LoadReport["load report JSON / Markdown"]
     end
 
     subgraph Missing["Missing：未闭环"]
@@ -71,6 +87,8 @@ flowchart LR
     BioBench --> Catalog
     Catalog --> Episodes
     Episodes --> DatasetCard
+    E2E --> AgentLoad
+    AgentLoad --> LoadReport
     Episodes --> Replay
     Replay --> Verifiers
     Verifiers --> Scorecard
@@ -98,6 +116,7 @@ flowchart LR
     subgraph Replay["Replay：执行"]
         AgentReplay["AgentSession replay"]
         E2E["E2E replay"]
+        AgentLoad["AgentSession load replay"]
     end
 
     subgraph Evaluation["Evaluation：验收"]
@@ -121,6 +140,7 @@ flowchart LR
     Fixtures --> E2E
     AgentReplay --> Verifiers
     E2E --> Verifiers
+    AgentLoad --> Verifiers
     Verifiers --> Scorecard
     Scorecard --> Gate
     Gate --> Runtime

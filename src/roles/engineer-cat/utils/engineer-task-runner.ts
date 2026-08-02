@@ -140,7 +140,7 @@ export class EngineerTaskRunner {
   async prepareQueued(options: EngineerTaskRunOptions): Promise<EngineerTaskFile> {
     const request = readText(options.request);
     if (!request) {
-      throw new Error('request 涓嶈兘涓虹┖');
+      throw new Error('request 不能为空');
     }
     const taskId = options.taskId ? safeSegment(options.taskId) : createTaskId('eng');
     if (await readTask(taskId)) {

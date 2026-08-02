@@ -4,7 +4,7 @@ Status: Active
 Last updated: 2026-06-18
 Scope: user entrypoints, including `src/commands`, `src/feishu`, `src/weixin`, `src/pet`, `src/dashboard`, `dashboard`, and `electron`.
 
-Surfaces normalize different user-facing protocols into the shared local-first agent harness. CLI, Feishu, Weixin, Pet, Dashboard, and Electron have different authentication, event, file, and delivery semantics, but they must not each implement their own agent loop.
+Surfaces normalize different user-facing protocols into the shared local-first agent harness. CLI, Feishu, Weixin, Pet, Dashboard, and Electron have different authentication, event, file, and delivery semantics, but they must not each implement their own agent loop. Dashboard Issue Tracker now renders an Issue-scoped cross-role delivery timeline from bounded activity metadata while evidence files remain authoritative.
 
 ## Scope
 
@@ -58,6 +58,7 @@ flowchart LR
         IMReply["IM text/file"]
         PetSSE["Pet SSE events"]
         DashboardView["Dashboard visible history"]
+        HandoffView["Issue role-handoff timeline"]
     end
 
     CLI --> Commands
@@ -84,6 +85,7 @@ flowchart LR
     Delivery --> IMReply
     Delivery --> PetSSE
     Delivery --> DashboardView
+    DashboardServer --> HandoffView
 ```
 
 ## Target Architecture

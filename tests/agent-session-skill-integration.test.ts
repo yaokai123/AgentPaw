@@ -6,6 +6,7 @@ import * as path from 'path';
 import { AgentSession } from '../src/core/agent-session';
 import { ChatResponse, Message, Skill } from '../src/types';
 import { ToolDefinition, ToolExecutor, ToolCall, ToolResult } from '../src/types/tool';
+import { closeRuntimeResources } from '../src/utils/runtime-resource-manager';
 
 class RecordingAIService {
   requests: Array<{ messages: Message[]; tools: ToolDefinition[] }> = [];
@@ -71,7 +72,8 @@ describe('AgentSession skill integration', () => {
     process.chdir(testRoot);
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    await closeRuntimeResources({ resetSingletons: true });
     process.chdir(originalCwd);
     if (testRoot && fs.existsSync(testRoot)) {
       fs.rmSync(testRoot, { recursive: true, force: true });

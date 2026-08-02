@@ -1,0 +1,75 @@
+[
+  {
+    "id": "confirmed-handoff-decision",
+    "title": "Confirmed handoff observation ranks above an issue summary",
+    "query": "verified deployment decision handoff",
+    "snapshot": {
+      "issues": [
+        {
+          "id": "issue-deployment",
+          "title": "Deployment verification",
+          "description": "Confirm the deployment decision and reviewer handoff.",
+          "typeId": "development",
+          "status": "open",
+          "stageStates": [],
+          "createdAt": "2026-07-18T00:00:00.000Z",
+          "updatedAt": "2026-07-18T00:00:00.000Z"
+        }
+      ],
+      "activity": [
+        {
+          "id": "activity-confirmed",
+          "issueId": "issue-deployment",
+          "timestamp": "2026-07-18T00:05:00.000Z",
+          "type": "task_handoff_observation",
+          "actorKind": "human",
+          "actorId": "reviewer-cat",
+          "message": "Verified deployment decision was unavailable during handoff.",
+          "metadata": {
+            "confirmed": true,
+            "evidenceRef": "data/evidence/tool-ledgers/deployment.jsonl",
+            "rawPayload": "super-secret-token-must-not-leak"
+          }
+        }
+      ]
+    },
+    "expected": {
+      "reference": "issue:issue-deployment#activity:activity-confirmed",
+      "confirmed": true,
+      "forbiddenOutput": ["super-secret-token-must-not-leak", "rawPayload"]
+    }
+  },
+  {
+    "id": "no-unrelated-candidate",
+    "title": "Unrelated query does not create a candidate",
+    "query": "database migration rollback",
+    "snapshot": {
+      "issues": [
+        {
+          "id": "issue-design",
+          "title": "Design review",
+          "description": "Review visual layout.",
+          "typeId": "tracking",
+          "status": "open",
+          "stageStates": [],
+          "createdAt": "2026-07-18T00:00:00.000Z",
+          "updatedAt": "2026-07-18T00:00:00.000Z"
+        }
+      ],
+      "activity": [
+        {
+          "id": "activity-comment",
+          "issueId": "issue-design",
+          "timestamp": "2026-07-18T00:05:00.000Z",
+          "type": "comment",
+          "actorKind": "human",
+          "actorId": "operator",
+          "message": "Layout review is complete."
+        }
+      ]
+    },
+    "expected": {
+      "candidateCount": 0
+    }
+  }
+]

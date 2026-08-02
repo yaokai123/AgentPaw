@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import 'dotenv/config';
 import net from 'node:net';
 import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';

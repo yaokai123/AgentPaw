@@ -15,8 +15,26 @@ import {
 } from './token-estimator';
 import { compactToolResultForTranscript } from './tool-result-compactor';
 import { selectToolSchemas } from './tool-schema-selector';
+import { evaluateContextPressure } from './context-pressure-policy';
+import { resolveStructuredCompressionRelease } from './context-compression-release-policy';
+import { resolveModelContextCapacity } from './model-context-capabilities';
+import {
+  ContextOptimizationSignals,
+  evaluateContextOptimizationSignals,
+} from './context-optimization-signals';
 import { GracefulShutdown } from '../utils/graceful-shutdown';
 import { recordToolEvidence } from '../utils/task-evidence-recorder';
+import { ToolQualityStore } from '../utils/tool-quality-store';
+
+function summarizeToolArguments(raw: string): string {
+  try {
+    const value = JSON.parse(raw);
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return 'non_object';
+    return `keys:${Object.keys(value).slice(0, 8).sort().join(',') || 'none'}`;
+  } catch {
+    return 'invalid_json';
+  }
+}
 import { CostEventStore, type CostEventInput } from '../utils/cost-event-store';
 import { evaluateCostBudgetPolicy, type CostBudgetEvaluationResult } from '../utils/cost-budget-policy';
 import { deliverCostAlertAsync } from '../utils/cost-alert-delivery';
@@ -45,8 +63,6 @@ function normalizeToolName(name: string): string {
   return TOOL_NAME_ALIASES[name] ?? name;
 }
 
-const DEFAULT_PROMPT_BUDGET = 120000;
-const ANTHROPIC_PROMPT_BUDGET = 200000;
 const MIN_MESSAGE_BUDGET = 2000;
 const OVERFLOW_REDUCTION_RATIO = 0.6;
 const TRANSIENT_RUNNER_HINT_PREFIX = '[transient_runner_hint]';
@@ -227,7 +243,10 @@ export class ConversationRunner {
       this.replaceMessages(messages, this.sanitizeToolTranscript(messages));
 
 
-      if (this.enableCompression) {
+      if (
+        this.enableCompression
+        && process.env.XIAOBA_CONTEXT_COMPRESSION_POLICY === 'legacy'
+      ) {
         const toolTokens = estimateToolsTokens(allTools);
         const messageTokens = estimateMessagesTokens(messages);
         const totalTokens = messageTokens + toolTokens;
@@ -281,10 +300,104 @@ export class ConversationRunner {
         );
       }
       const budgetHint = this.buildSkillBudgetHint(turns, hasWorkspaceEdit);
-      const requestMessages = this.buildProviderInputMessages(
+      const transientHintsForTurn = budgetHint
+        ? [...nextTurnTransientHints, budgetHint]
+        : [...nextTurnTransientHints];
+      let requestMessages = this.buildProviderInputMessages(
         messages,
-        budgetHint ? [...nextTurnTransientHints, budgetHint] : nextTurnTransientHints,
+        transientHintsForTurn,
       );
+
+      if (
+        this.enableCompression
+        && process.env.XIAOBA_CONTEXT_COMPRESSION_POLICY !== 'legacy'
+      ) {
+        const generativeCompressionEnabled = process.env.XIAOBA_CONTEXT_GENERATIVE_COMPRESSION_ENABLED === 'true';
+        const structuredCompressionRelease = resolveStructuredCompressionRelease();
+        const structuredCompressionEnabled = structuredCompressionRelease.enabled;
+        const payloadCompacted = this.compressor.compactToolPayloads(messages);
+        const payloadTokensBefore = estimateMessagesTokens(messages);
+        const payloadTokensAfter = estimateMessagesTokens(payloadCompacted);
+        if (payloadTokensAfter < payloadTokensBefore) {
+          this.replaceMessages(messages, payloadCompacted);
+          requestMessages = this.buildProviderInputMessages(messages, transientHintsForTurn);
+        }
+        let pressure = evaluateContextPressure({
+          messageTokens: estimateMessagesTokens(requestMessages),
+          toolTokens: selectedToolTokens,
+          maxPromptTokens: this.maxPromptTokens,
+        });
+        let optimizationSignals: ContextOptimizationSignals | undefined;
+        if (pressure.profile === 'million' && pressure.trigger === 'optimization_candidate') {
+          optimizationSignals = evaluateContextOptimizationSignals(messages);
+          if (optimizationSignals.recommended) {
+            pressure = evaluateContextPressure({
+              messageTokens: estimateMessagesTokens(requestMessages),
+              toolTokens: selectedToolTokens,
+              maxPromptTokens: this.maxPromptTokens,
+              semanticOptimizationRecommended: true,
+            });
+          }
+        }
+        const initialLevel = pressure.level;
+        const beforeTokens = pressure.actualTokens;
+
+        if (
+          (pressure.level === 'semantic' || pressure.level === 'hard')
+          && (generativeCompressionEnabled || structuredCompressionEnabled)
+        ) {
+          const compacted = generativeCompressionEnabled
+            ? await this.compressor.compactWithFallback(messages)
+            : this.compressor.compactDeterministic(messages, 'structured task capsule');
+          this.replaceMessages(messages, compacted);
+          requestMessages = this.buildProviderInputMessages(messages, transientHintsForTurn);
+          pressure = evaluateContextPressure({
+            messageTokens: estimateMessagesTokens(requestMessages),
+            toolTokens: selectedToolTokens,
+            maxPromptTokens: this.maxPromptTokens,
+            semanticOptimizationRecommended: optimizationSignals?.recommended,
+          });
+        }
+
+        if (pressure.level === 'hard') {
+          this.ensurePromptBudget(requestMessages, activeTools, pressure.effectiveInputBudget);
+          pressure = evaluateContextPressure({
+            messageTokens: estimateMessagesTokens(requestMessages),
+            toolTokens: selectedToolTokens,
+            maxPromptTokens: this.maxPromptTokens,
+            semanticOptimizationRecommended: optimizationSignals?.recommended,
+          });
+        }
+
+        this.recordCostEvent('context_pressure', turns, {
+          estimatedPromptTokens: pressure.actualTokens,
+          toolDefinitionTokens: selectedToolTokens,
+          metadata: {
+            initialLevel,
+            finalLevel: pressure.level,
+            beforeTokens,
+            afterTokens: pressure.actualTokens,
+            projectedTokens: pressure.projectedTokens,
+            reservedTokens: pressure.reservedTokens,
+            generativeCompressionEnabled,
+            structuredCompressionEnabled,
+            structuredCompressionProfile: structuredCompressionRelease.profile,
+            structuredCompressionReason: structuredCompressionRelease.reason,
+            thresholds: pressure.thresholds,
+            thresholdTokens: pressure.thresholdTokens,
+            pressureProfile: pressure.profile,
+            pressureTrigger: pressure.trigger,
+            optimizationSignals: optimizationSignals ?? { evaluated: false },
+            payloadTokensSaved: Math.max(0, payloadTokensBefore - payloadTokensAfter),
+          },
+        });
+        Logger.info(
+          `[${this.sessionLabel}Turn ${turns}] context pressure: `
+          + `initial=${initialLevel}, final=${pressure.level}, `
+          + `tokens=${beforeTokens}->${pressure.actualTokens}, reserve=${pressure.reservedTokens}`,
+        );
+      }
+
       nextTurnTransientHints = [];
       this.ensurePromptBudget(requestMessages, activeTools);
       const promptBreakdown = estimatePromptTokenBreakdown(requestMessages, activeTools);
@@ -594,6 +707,21 @@ export class ConversationRunner {
           turn: turns,
           toolCall,
         });
+        try {
+          const toolQualityStore = new ToolQualityStore();
+          const finding = toolQualityStore.recordFromToolResult({
+            result,
+            identity: this.toolExecutionContext,
+            sessionId: this.toolExecutionContext?.sessionId,
+            turn: turns,
+            phase: this.activeSkillName || 'conversation',
+            parameterSummary: summarizeToolArguments(toolCall.function.arguments),
+            runId: this.toolExecutionContext?.runId,
+          });
+          if (finding.severity === 'high' && !finding.issueId) toolQualityStore.autoRouteHighSeverity(finding.id);
+        } catch (error: any) {
+          Logger.info(`[${this.sessionLabel}Tool quality inspection skipped: ${error?.message || String(error)}`);
+        }
         if (result.evidenceReference) {
           const referenceChars = [
             result.evidenceReference.summary,
@@ -1251,9 +1379,14 @@ export class ConversationRunner {
     }
   }
 
-  private ensurePromptBudget(messages: Message[], tools: ToolDefinition[]): void {
+  private ensurePromptBudget(
+    messages: Message[],
+    tools: ToolDefinition[],
+    promptBudget: number = this.maxPromptTokens,
+  ): void {
     const toolTokens = estimateToolsTokens(tools);
-    const messageBudget = Math.max(MIN_MESSAGE_BUDGET, this.maxPromptTokens - toolTokens);
+    const effectivePromptBudget = Math.max(MIN_MESSAGE_BUDGET, Math.floor(promptBudget));
+    const messageBudget = Math.max(MIN_MESSAGE_BUDGET, effectivePromptBudget - toolTokens);
     let messageTokens = estimateMessagesTokens(messages);
 
     if (messageTokens <= messageBudget) {
@@ -1561,6 +1694,10 @@ export class ConversationRunner {
       sessionType: this.toolExecutionContext?.surface,
       turn,
       ...input,
+      metadata: {
+        ...(input.metadata || {}),
+        ...(this.toolExecutionContext?.runId ? { runId: this.toolExecutionContext.runId } : {}),
+      },
     });
   }
 
@@ -1618,20 +1755,7 @@ export class ConversationRunner {
   }
 
   private resolvePromptBudget(maxContextTokens?: number): number {
-    const envBudget = Number(process.env.XIAOBA_LLM_MAX_PROMPT_TOKENS);
-    if (Number.isFinite(envBudget) && envBudget > 0) {
-      return envBudget;
-    }
-
-    if (maxContextTokens && maxContextTokens > 0) {
-      return maxContextTokens;
-    }
-
-    const provider = (process.env.XIAOBA_LLM_PROVIDER || '').trim().toLowerCase();
-    const model = (process.env.XIAOBA_LLM_MODEL || '').trim().toLowerCase();
-    const isAnthropic = provider === 'anthropic' || model.includes('claude');
-
-    return isAnthropic ? ANTHROPIC_PROMPT_BUDGET : DEFAULT_PROMPT_BUDGET;
+    return resolveModelContextCapacity(maxContextTokens).maxPromptTokens;
   }
 
   private isPromptTooLongError(error: any): boolean {
@@ -1701,17 +1825,21 @@ export class ConversationRunner {
     turn: number,
   ): Promise<ToolResult> {
     let lastResult = await this.toolExecutor.executeTool(toolCall, messages, context);
+    let retryCount = 0;
 
     for (let attempt = 1; attempt <= ConversationRunner.MAX_RETRIES; attempt++) {
       if (!ConversationRunner.isRateLimitError(lastResult)) {
+        lastResult.retryCount = retryCount;
         return lastResult;
       }
       const delay = ConversationRunner.RETRY_BASE_DELAY_MS * attempt;
       Logger.warning(`[${this.sessionLabel}Turn ${turn}] ${toolCall.function.name} 触发限流 (429)，${delay}ms 后重试 (${attempt}/${ConversationRunner.MAX_RETRIES})`);
       await new Promise(resolve => setTimeout(resolve, delay));
+      retryCount += 1;
       lastResult = await this.toolExecutor.executeTool(toolCall, messages, context);
     }
 
+    lastResult.retryCount = retryCount;
     return lastResult;
   }
 }

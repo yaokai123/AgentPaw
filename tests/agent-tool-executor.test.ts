@@ -1,5 +1,8 @@
 import { describe, test } from 'node:test';
 import * as assert from 'node:assert';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
 import { AgentToolExecutor } from '../src/agents/agent-tool-executor';
 import { Tool, ToolCall, ToolExecutionContext } from '../src/types/tool';
 
@@ -165,5 +168,32 @@ describe('AgentToolExecutor', () => {
         textLength: 25,
       },
     ]);
+    assert.equal(result.deliveryReceipt?.status, 'accepted');
+    assert.equal(result.deliveryReceipt?.type, 'text');
+    assert.ok(result.deliveryReceipt?.receiptId);
+  });
+
+  test('adds a hashable file DeliveryReceipt after a channel accepts the file', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'xiaoba-delivery-'));
+    const filePath = path.join(root, 'report.txt');
+    fs.writeFileSync(filePath, 'delivery evidence');
+    try {
+      const executor = new AgentToolExecutor([
+        createTool('send_file', async (args, context) => {
+          await context.channel?.sendFile(context.channel.chatId, (args as any).file_path, (args as any).file_name);
+          return 'sent';
+        }),
+      ], root, {
+        surface: 'feishu',
+        channel: { chatId: 'chat-123', reply: async () => {}, sendFile: async () => {} },
+      });
+      const result = await executor.executeTool(createToolCall('send_file', JSON.stringify({ file_path: filePath, file_name: 'report.txt' })));
+      assert.equal(result.deliveryReceipt?.status, 'accepted');
+      assert.equal(result.deliveryReceipt?.fileName, 'report.txt');
+      assert.equal(result.deliveryReceipt?.fileSizeBytes, 17);
+      assert.match(result.deliveryReceipt?.sha256 || '', /^[a-f0-9]{64}$/);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   });
 });

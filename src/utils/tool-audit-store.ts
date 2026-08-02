@@ -1,5 +1,6 @@
 import { createHash } from 'crypto';
 import { resolveStateBackendConfig } from './state-backend-config';
+import { clampOffset, clampPositiveInteger } from './pagination';
 import type { SessionLogEntry } from './session-turn-logger';
 
 type MysqlPool = {
@@ -37,6 +38,7 @@ export interface ToolAuditRow {
   sessionId: string;
   sessionType: string;
   taskId: string | null;
+  runId: string | null;
   roleName: string | null;
   turnId: string;
   turn: number | null;
@@ -54,6 +56,7 @@ export interface ToolAuditQuery {
   resourceType?: string;
   resourceAction?: string;
   resourceSensitivity?: string;
+  runId?: string;
   from?: string;
   to?: string;
   limit?: number;
@@ -89,8 +92,8 @@ export class ToolAuditStore {
           (audit_id, occurred_at, decision, tool_name, requested_name, policy_id, risk,
            reason, resource_scope, resource_type, resource_action, resource_sensitivity, args_preview, status, error_code,
            tenant_id, workspace_id, user_id, agent_id, session_id, session_type,
-           task_id, role_name, turn_id, turn_number, tool_call_id, metadata_json)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS JSON))
+           task_id, run_id, role_name, turn_id, turn_number, tool_call_id, metadata_json)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS JSON))
          ON DUPLICATE KEY UPDATE
            occurred_at = VALUES(occurred_at),
            decision = VALUES(decision),
@@ -136,6 +139,7 @@ export class ToolAuditStore {
           row.sessionId,
           row.sessionType,
           row.taskId,
+          row.runId,
           row.roleName,
           row.turnId,
           row.turn,
@@ -147,23 +151,22 @@ export class ToolAuditStore {
   }
 
   static async query(query: ToolAuditQuery): Promise<ToolAuditQueryResult> {
-    const limit = clamp(query.limit, 100, 500);
-    const offset = Math.max(0, Number(query.offset || 0));
+    const limit = clampPositiveInteger(query.limit, 100, 500);
+    const offset = clampOffset(query.offset);
     const client = await ensurePool();
     const { where, params } = buildWhereClause(query);
     const [rows] = await client.execute(
-        `SELECT SQL_CALC_FOUND_ROWS
-        audit_id, occurred_at, decision, tool_name, requested_name, policy_id, risk,
+        `SELECT audit_id, occurred_at, decision, tool_name, requested_name, policy_id, risk,
         reason, resource_scope, resource_type, resource_action, resource_sensitivity, args_preview, status, error_code,
         tenant_id, workspace_id, user_id, agent_id, session_id, session_type,
-        task_id, role_name, turn_id, turn_number, tool_call_id, metadata_json
+        task_id, run_id, role_name, turn_id, turn_number, tool_call_id, metadata_json
        FROM xiaoba_tool_authorization_audit
        ${where}
        ORDER BY occurred_at DESC, audit_id DESC
-       LIMIT ? OFFSET ?`,
-      [...params, limit, offset],
+       LIMIT ${limit} OFFSET ${offset}`,
+      params,
     );
-    const [countRows] = await client.execute('SELECT FOUND_ROWS() AS total');
+    const [countRows] = await client.execute(`SELECT COUNT(*) AS total FROM xiaoba_tool_authorization_audit ${where}`, params);
     const events = Array.isArray(rows) ? rows.map(mysqlRowToAuditRow) : [];
     const total = Array.isArray(countRows) ? Number((countRows[0] as any)?.total || events.length) : events.length;
     return {
@@ -218,11 +221,13 @@ export function buildToolAuditRows(entry: SessionLogEntry): ToolAuditRow[] {
       sessionId: entry.session_id,
       sessionType: entry.session_type,
       taskId: nullableText(audit.taskId),
+      runId: nullableText(audit.runId),
       roleName: nullableText(audit.roleName),
       turnId: entry.turn_id,
       turn: typeof entry.turn === 'number' ? entry.turn : null,
       toolCallId,
       metadataJson: JSON.stringify({
+        runId: nullableText(audit.runId),
         session: { sessionId: entry.session_id, sessionType: entry.session_type, turnId: entry.turn_id, turn: entry.turn },
       }),
     };
@@ -250,6 +255,7 @@ function buildWhereClause(query: ToolAuditQuery): { where: string; params: unkno
     ['tenantId', 'tenant_id'],
     ['workspaceId', 'workspace_id'],
     ['userId', 'user_id'],
+    ['runId', 'run_id'],
     ['toolName', 'tool_name'],
     ['decision', 'decision'],
     ['policyId', 'policy_id'],
@@ -317,6 +323,7 @@ function mysqlRowToAuditRow(row: any): ToolAuditRow {
     sessionId: String(row.session_id || ''),
     sessionType: String(row.session_type || ''),
     taskId: nullableText(row.task_id),
+    runId: nullableText(row.run_id),
     roleName: nullableText(row.role_name),
     turnId: String(row.turn_id || ''),
     turn: row.turn_number === null || row.turn_number === undefined ? null : Number(row.turn_number),
@@ -383,12 +390,6 @@ function normalizeText(value: unknown, fallback: string): string {
 function nullableText(value: unknown): string | null {
   const text = String(value || '').trim();
   return text || null;
-}
-
-function clamp(value: unknown, fallback: number, max: number): number {
-  const parsed = Number.parseInt(String(value || ''), 10);
-  if (!Number.isFinite(parsed) || parsed <= 0) return fallback;
-  return Math.min(parsed, max);
 }
 
 function csvCell(value: unknown): string {
