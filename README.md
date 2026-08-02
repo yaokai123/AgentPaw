@@ -13,7 +13,7 @@
   [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-66e3ff.svg)](https://www.typescriptlang.org/)
   [![Local First](https://img.shields.io/badge/local--first-yes-c777ff.svg)](#为什么是-agentpaw)
 
-  [English](README.en.md) · [快速开始](#五分钟开始) · [系统架构](#系统架构) · [内置角色](#你的-ai-同事) · [设计文档](docs/SPEC.md)
+  [English](README.en.md) · [项目介绍](#项目具体介绍) · [使用场景](#适合用来做什么) · [快速开始](#五分钟开始) · [系统架构](#系统架构) · [设计文档](docs/SPEC.md)
 </div>
 
 ---
@@ -34,6 +34,58 @@ AgentPaw 不是又一个终端聊天壳。它把模型、角色、技能、工�
     <td width="25%" valign="top"><strong>🛡️ 治理内建</strong><br><sub>身份、权限、预算、沙箱和审计贯穿工具执行链。</sub></td>
   </tr>
 </table>
+
+## 项目具体介绍
+
+AgentPaw 的核心不是某一个模型，而是模型外面的 **Agent Harness**。模型负责提出下一步行动，Harness 负责保证这一步能够被安全执行、正确记录，并在中断后继续：它维护合法的 Provider 对话、匹配工具调用与结果、压缩长上下文、恢复会话、保存产物，并把失败转化为可观察的运行时事实。
+
+你可以把它理解为一套面向真实工作的 Agent 操作系统：上层连接人和消息入口，中间组织 AI 角色与执行循环，下层管理工具、状态、证据和质量门禁。
+
+### 核心组成
+
+| 子系统 | 负责什么 | 具体实现 |
+| --- | --- | --- |
+| **Surfaces · 任务入口** | 接收用户消息、文件和操作请求，并交付结果 | CLI、飞书、微信、Dashboard、Pet、Electron |
+| **Harness Runtime · 执行核心** | 管理 Agent 循环、会话生命周期、Provider 协议与上下文 | `ExecutionRun`、`AgentSession`、`ConversationRunner` |
+| **Roles & Skills · 能力编排** | 用职责、Prompt、Skill 与工具权限组成专业 AI 同事 | `roles/`、`skills/`、角色级工具策略 |
+| **Tools & Subagents · 行动层** | 读取、搜索、编辑、执行命令、发送文件并委派子任务 | File / Grep / Edit / Shell / Delivery / Subagent |
+| **State & Evidence · 状态证据** | 保存会话、长期任务、原始工具证据、账本、画布与交付物 | 本地 JSONL / File，按需接入 Redis / MySQL |
+| **Governance · 治理控制** | 在工具执行前落实身份、授权、预算、脱敏、沙箱与审计 | Tenant / Workspace / User、RBAC / ABAC、Cost Center |
+| **Evaluation · 质量闭环** | 把真实轨迹变成可回放用例，用确定性验证器判断结果 | Replay、Verifier、Scorecard、Baseline、Release Gate |
+
+### 关键设计原则
+
+- **Model is not the runtime. Harness is the runtime.** 模型可以更换，执行边界和证据契约保持稳定。
+- **本地优先，但不止于单机。** 开箱使用本地文件，生产部署可启用 Redis、MySQL 和结构化日志出口。
+- **状态分层。** Provider Transcript、Working Trace 与 Durable Session 各司其职，同时能够通过运行标识关联。
+- **工具结果结构化。** 成功、失败、错误码、耗时、产物清单和交付回执进入统一证据链。
+- **质量来自回放。** 不把“模型说完成了”当作完成；Verifier 和 Scorecard 才是验收依据。
+
+## 适合用来做什么
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><strong>🛠️ 软件工程协作</strong><br><sub>从聊天接收需求，由 EngineerCat 规划和修改代码，ReviewerCat 根据测试与产物独立验收；适合修复、重构、自动化和长时间工程任务。</sub></td>
+    <td width="50%" valign="top"><strong>🔎 运行巡检与问题闭环</strong><br><sub>从日志和运行证据发现问题，交给 InspectorCat、OpsCat 或 SecurityCat 分类，再路由实现和复核。</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><strong>🔬 长周期研究</strong><br><sub>让 ResearcherCat 持续维护资料、实验、编译结果和交付物；任务可以恢复，结论能够追溯到来源与证据。</sub></td>
+    <td width="50%" valign="top"><strong>🏢 团队 Agent 平台</strong><br><sub>将多个入口、角色和 Skill 放进统一身份、权限、成本与审计体系，并通过 Dashboard 查看治理与质量状态。</sub></td>
+  </tr>
+</table>
+
+### 当前能力一览
+
+| 领域 | 已实现能力 | 使用方式 |
+| --- | --- | --- |
+| **模型接入** | OpenAI-compatible、Anthropic Provider；模型与运行时解耦 | 在 `.env` 配置 Provider、API Base、Key 和 Model |
+| **会话运行** | 交互式与单次执行、角色选择、中断、恢复、上下文压缩 | `npm run dev -- chat ...` |
+| **消息渠道** | 飞书、微信以及可见交付回执 | 使用对应渠道命令和环境配置 |
+| **控制界面** | Dashboard、Room、桌面 Pet、Electron 包装 | `dashboard`、`pet`、`electron:dev` |
+| **持久状态** | 本地会话/任务/证据；可选 Redis 会话与 MySQL 记忆、证据、审计 | `state:*` 与 `state-backends:*` 运维命令 |
+| **安全治理** | 工具授权、跨租户读取保护、凭证脱敏、可选 Docker Shell 沙箱 | 策略文件、Dashboard Governance、环境开关 |
+| **Skill Factory** | Registry、Eval、Publish、Rollback、Metrics、Improvement Draft | `skill:list`、`skill:eval`、`skill:release` |
+| **工程评测** | 产品 Replay、AgentSession Replay、SWE-bench Pilot、发布门禁 | `replay:*`、`test:*`、`release:gate` |
 
 ## 系统架构
 
@@ -61,6 +113,8 @@ AgentPaw 不是又一个终端聊天壳。它把模型、角色、技能、工�
 | **✦ ResearcherCat** | 长周期研究 | 实验、资料、证据与报告 | 过程可续跑，结论可引用 |
 
 每个角色都可以拥有独立的 Prompt、`SKILL.md`、工具与权限策略，同时共享 AgentPaw 的会话、状态和证据基础设施。
+
+平台还内置四个面向运行与治理的角色：**BenchCat** 维护评测与基线，**MemoryCat** 管理长期记忆边界，**OpsCat** 负责环境、CI 与服务诊断，**SecurityCat** 审查权限、凭证和危险工具调用。
 
 ## 为什么是 AgentPaw？
 

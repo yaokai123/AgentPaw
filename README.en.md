@@ -13,7 +13,7 @@
   [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-66e3ff.svg)](https://www.typescriptlang.org/)
   [![Local First](https://img.shields.io/badge/local--first-yes-c777ff.svg)](#why-agentpaw)
 
-  [简体中文](README.md) · [Quickstart](#quickstart) · [Architecture](#architecture) · [Roles](#meet-your-ai-colleagues) · [Design docs](docs/SPEC.md)
+  [简体中文](README.md) · [Project tour](#a-concrete-project-tour) · [Use cases](#what-can-you-build-with-it) · [Quickstart](#quickstart) · [Architecture](#architecture) · [Design docs](docs/SPEC.md)
 </div>
 
 ---
@@ -34,6 +34,58 @@ Work can begin in the **CLI, Feishu, Weixin, Dashboard, or a desktop companion**
     <td width="25%" valign="top"><strong>🛡️ Governed</strong><br><sub>Identity, policy, budgets, sandboxing, and audit span execution.</sub></td>
   </tr>
 </table>
+
+## A concrete project tour
+
+AgentPaw's core is not a particular model—it is the **Agent Harness** around the model. The model proposes the next action; the Harness makes that action safe, protocol-correct, observable, and resumable. It maintains valid provider transcripts, closes tool calls with matching results, compresses long contexts, restores sessions, persists artifacts, and turns failures into runtime facts.
+
+Think of it as an operating system for agents doing real work: surfaces connect people and messages, the runtime coordinates specialist colleagues and execution loops, and the lower layers own tools, state, evidence, and quality gates.
+
+### Core building blocks
+
+| Subsystem | What it owns | Concrete implementation |
+| --- | --- | --- |
+| **Surfaces** | Receive messages, files, and actions; deliver visible results | CLI, Feishu, Weixin, Dashboard, Pet, Electron |
+| **Harness Runtime** | Agent loop, session lifecycle, provider protocol, and context | `ExecutionRun`, `AgentSession`, `ConversationRunner` |
+| **Roles & Skills** | Compose responsibilities, prompts, Skills, and tool permissions | `roles/`, `skills/`, role-scoped tool policy |
+| **Tools & Subagents** | Read, search, edit, execute, deliver, and delegate | File / Grep / Edit / Shell / Delivery / Subagent |
+| **State & Evidence** | Sessions, long tasks, raw evidence, ledgers, canvases, and artifacts | Local JSONL / File with optional Redis / MySQL |
+| **Governance** | Identity, authorization, budgets, redaction, sandboxing, and audit | Tenant / Workspace / User, RBAC / ABAC, Cost Center |
+| **Evaluation** | Turn real traces into replayable cases and deterministic decisions | Replay, Verifier, Scorecard, Baseline, Release Gate |
+
+### Design principles
+
+- **Model is not the runtime. Harness is the runtime.** Models can change while execution and evidence contracts remain stable.
+- **Local-first, not local-only.** Files work out of the box; production deployments can opt into Redis, MySQL, and structured log sinks.
+- **Layered state.** Provider Transcript, Working Trace, and Durable Session have separate jobs and link through run identity.
+- **Structured tool results.** Status, error code, duration, artifact manifests, and delivery receipts share one evidence boundary.
+- **Quality comes from replay.** “The model says it is done” is not acceptance; verifiers and scorecards decide.
+
+## What can you build with it?
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><strong>🛠️ Software engineering collaboration</strong><br><sub>Accept requests from chat, let EngineerCat plan and modify code, and have ReviewerCat independently accept the result from tests and artifacts.</sub></td>
+    <td width="50%" valign="top"><strong>🔎 Runtime inspection and issue closure</strong><br><sub>Discover problems from logs and runtime evidence, classify them with InspectorCat, OpsCat, or SecurityCat, then route implementation and review.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><strong>🔬 Long-running research</strong><br><sub>Let ResearcherCat maintain sources, experiments, builds, and deliverables across resumable tasks with citable evidence.</sub></td>
+    <td width="50%" valign="top"><strong>🏢 A governed team agent platform</strong><br><sub>Place many surfaces, roles, and Skills behind one identity, permission, cost, and audit system, with governance visible in Dashboard.</sub></td>
+  </tr>
+</table>
+
+### Current capability matrix
+
+| Area | Implemented capabilities | How to use it |
+| --- | --- | --- |
+| **Model access** | OpenAI-compatible and Anthropic providers, decoupled from the runtime | Configure Provider, API Base, Key, and Model in `.env` |
+| **Session runtime** | Interactive and one-shot work, role selection, interrupt, restore, context compression | `npm run dev -- chat ...` |
+| **Messaging** | Feishu, Weixin, and visible delivery receipts | Use the channel commands and environment configuration |
+| **Control surfaces** | Dashboard, Room, desktop Pet, and Electron shell | `dashboard`, `pet`, `electron:dev` |
+| **Durable state** | Local sessions/tasks/evidence; optional Redis sessions and MySQL memory/evidence/audit | `state:*` and `state-backends:*` operations |
+| **Security** | Tool authorization, cross-tenant read guards, secret redaction, optional Docker shell sandbox | Policy files, Dashboard Governance, environment flags |
+| **Skill Factory** | Registry, Eval, Publish, Rollback, Metrics, Improvement Draft | `skill:list`, `skill:eval`, `skill:release` |
+| **Evaluation** | Product replay, AgentSession replay, SWE-bench Pilot, release gates | `replay:*`, `test:*`, `release:gate` |
 
 ## Architecture
 
@@ -61,6 +113,8 @@ One runtime owns the entire path, so changing surfaces does not mean changing ag
 | **✦ ResearcherCat** | Long-running research | Maintain experiments, sources, and reports | Work is resumable and conclusions are citable |
 
 Each role can own its Prompt, `SKILL.md`, tools, and permission policy while sharing AgentPaw's session, state, and evidence infrastructure.
+
+Four additional operational and governance roles are included: **BenchCat** maintains evaluation and baselines, **MemoryCat** governs long-term memory, **OpsCat** diagnoses environments, CI, and services, and **SecurityCat** reviews permissions, credentials, and dangerous tool calls.
 
 ## Why AgentPaw?
 
