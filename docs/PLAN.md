@@ -288,6 +288,8 @@ Not complete:
 
 ## Verification Log
 
+- 2026-08-02: Removed redundant Node test-runner isolation on Node 22+ by defaulting to `--test-isolation=none`. `run-tests.mjs` already creates one bounded child process per file, so this preserves file-level failure isolation while avoiding an additional IPC layer that repeatedly exited before TAP output on GitHub-hosted runners. Older Node versions retain their supported default because the flag is applied conditionally.
+
 - 2026-08-02: Fixed the Linux-specific failures exposed once deterministic CI diagnostics were available. Session evidence now redacts Linux `/tmp` and `/var/tmp` task roots as `[TEMP]`, and ripgrep always uses `--with-filename` so single-file content/count results match the Node fallback contract. The per-file runner now waits for child `close`, not only `exit`, before flushing captured streams.
 
 - 2026-08-02: Made per-file test diagnostics deterministic by capturing bounded child stdout/stderr and flushing it after each file exits. This prevents GitHub Actions stream interleaving from hiding the TAP assertion behind only an exit-code summary; each stream is capped at 2 MiB to preserve runner memory and log budgets.

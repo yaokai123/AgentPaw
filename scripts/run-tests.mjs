@@ -170,6 +170,16 @@ function normalizeNodeTestArgs(args) {
   if (!next.some(arg => arg === '--test-concurrency' || arg.startsWith('--test-concurrency='))) {
     next.unshift('--test-concurrency=1');
   }
+  const nodeMajor = Number.parseInt(process.versions.node.split('.')[0], 10);
+  if (
+    nodeMajor >= 22
+    && !next.some(arg => arg === '--test-isolation' || arg.startsWith('--test-isolation='))
+  ) {
+    // This runner already gives every file its own process and timeout. Avoid a
+    // redundant inner test-runner process, which can fail before emitting TAP
+    // when CI IPC serialization is interrupted.
+    next.unshift('--test-isolation=none');
+  }
   return next;
 }
 
