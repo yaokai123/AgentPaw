@@ -13,14 +13,14 @@
   [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-66e3ff.svg)](https://www.typescriptlang.org/)
   [![Local First](https://img.shields.io/badge/local--first-yes-c777ff.svg)](#why-agentpaw)
 
-  [简体中文](README.md) · [Project tour](#a-concrete-project-tour) · [Use cases](#what-can-you-build-with-it) · [Quickstart](#quickstart) · [Architecture](#architecture) · [Design docs](docs/SPEC.md)
+  [简体中文](README.md) · [Project tour](#a-concrete-project-tour) · [Verified progress](#verified-progress) · [Quickstart](#quickstart) · [Architecture](#architecture) · [Design docs](docs/SPEC.md)
 </div>
 
 ---
 
 ## Agents that finish real work
 
-AgentPaw is more than a terminal chat wrapper. It connects models, roles, skills, tools, long-running tasks, state, cost controls, and evaluation in one observable and governable runtime.
+AgentPaw is more than a terminal chat wrapper, and it does not treat a coding agent as the whole product. It connects models, roles, skills, tools, long-running tasks, state, cost controls, and evaluation in one recoverable, observable, governable, and reproducible execution platform.
 
 Work can begin in the **CLI, Feishu, Weixin, Dashboard, or a desktop companion**. Specialist roles carry it forward, while every tool call, artifact, delivery receipt, and verification result becomes queryable evidence.
 
@@ -35,11 +35,24 @@ Work can begin in the **CLI, Feishu, Weixin, Dashboard, or a desktop companion**
   </tr>
 </table>
 
+## Verified progress
+
+AgentPaw does not substitute a feature list for engineering evidence. The results below come from fixed scripts, immutable dataset snapshots, or persisted historical sessions. Scope and reproduction evidence live in the corresponding `PLAN.md` files and scorecards.
+
+| Validation track | Latest result | What it demonstrates |
+| --- | --- | --- |
+| [**Execution and recovery**](docs/state-evidence/PLAN.md) | A Provider Stub driving the real `AgentSession` path completed **600/600** sessions at concurrency 1/4/8/16 with zero errors and zero duplicate tool executions | Session, Runner, ToolManager, logging, and evidence storage operate as one end-to-end path |
+| [**Four-layer evidence**](benchmarks/resume-metrics/PLAN.md) | Across 63 historical sessions and 307 tool calls, provider-visible result content fell from 5,152,589 to 207,014 characters (**95.98%**); 306/307 retained artifacts remain traceable | Full results can stay outside model context while Raw Evidence, Ledger, and Canvas references remain available |
+| [**Long-term memory**](benchmarks/personamem/PLAN.md) | The PersonaMem 32k **589 × 2** full A/B passed all 1,178 evidence hashes; candidate token use fell **69.65%** and P50 latency fell **26.1%** | L0–L3 memory, prefix checkpoints, the BGE-M3 cache, and context assembly can be audited and compared case by case |
+| [**Long-context evaluation**](benchmarks/aa-lcr/PLAN.md) | The fixed 100-case custom AA-LCR run completed **100/100** with separate solver/judge token ledgers and all 100 evidence hashes passing | Long runs can resume while preserving dataset identity, per-case evidence, and judge boundaries |
+
+> These results validate runtime behavior, evidence efficiency, and the evaluation path. Local Stub load is not presented as production throughput, and a custom judge result is not presented as an official leaderboard score.
+
 ## A concrete project tour
 
 AgentPaw's core is not a particular model—it is the **Agent Harness** around the model. The model proposes the next action; the Harness makes that action safe, protocol-correct, observable, and resumable. It maintains valid provider transcripts, closes tool calls with matching results, compresses long contexts, restores sessions, persists artifacts, and turns failures into runtime facts.
 
-Think of it as an operating system for agents doing real work: surfaces connect people and messages, the runtime coordinates specialist colleagues and execution loops, and the lower layers own tools, state, evidence, and quality gates.
+Unlike a coding agent focused on a single code change, AgentPaw treats coding, review, inspection, and research as governed workloads. Think of it as an execution and evaluation platform for agents doing real work: surfaces connect people and messages, the runtime coordinates specialist colleagues and execution loops, and the lower layers own tools, state, evidence, and quality gates.
 
 ### Core building blocks
 
@@ -57,7 +70,8 @@ Think of it as an operating system for agents doing real work: surfaces connect 
 
 - **Model is not the runtime. Harness is the runtime.** Models can change while execution and evidence contracts remain stable.
 - **Local-first, not local-only.** Files work out of the box; production deployments can opt into Redis, MySQL, and structured log sinks.
-- **Layered state.** Provider Transcript, Working Trace, and Durable Session have separate jobs and link through run identity.
+- **Recovery is not rerunning.** `ExecutionRun`, checkpoints, and idempotency rules prevent completed steps from executing again after resume.
+- **Layered state.** Durable Session, Working Trace, and Provider Transcript use different contracts and link through session, run, turn, and tool-call identity.
 - **Structured tool results.** Status, error code, duration, artifact manifests, and delivery receipts share one evidence boundary.
 - **Quality comes from replay.** “The model says it is done” is not acceptance; verifiers and scorecards decide.
 
@@ -83,9 +97,11 @@ Think of it as an operating system for agents doing real work: surfaces connect 
 | **Messaging** | Feishu, Weixin, and visible delivery receipts | Use the channel commands and environment configuration |
 | **Control surfaces** | Dashboard, Room, desktop Pet, and Electron shell | `dashboard`, `pet`, `electron:dev` |
 | **Durable state** | Local sessions/tasks/evidence; optional Redis sessions and MySQL memory/evidence/audit | `state:*` and `state-backends:*` operations |
+| **Layered memory** | Identity-scoped L0 conversations, L1 facts, L2 scenes, and L3 persona with BM25 / BGE-M3 / RRF hybrid recall | Explicit memory tools and optional automatic recall guarded by release gates |
+| **Externalized evidence** | Raw Evidence, Tool Ledger, Task Canvas, and Metadata with on-demand drill-down | `inspect_evidence` and `data/evidence/**` |
 | **Security** | Tool authorization, cross-tenant read guards, secret redaction, optional Docker shell sandbox | Policy files, Dashboard Governance, environment flags |
 | **Skill Factory** | Registry, Eval, Publish, Rollback, Metrics, Improvement Draft | `skill:list`, `skill:eval`, `skill:release` |
-| **Evaluation** | Product replay, AgentSession replay, SWE-bench Pilot, release gates | `replay:*`, `test:*`, `release:gate` |
+| **Evaluation** | Product replay, AgentSession replay, PersonaMem, AA-LCR, independent judging, and release gates | `replay:*`, `personamem:*`, `aa-lcr:*`, `release:gate` |
 
 ## Architecture
 

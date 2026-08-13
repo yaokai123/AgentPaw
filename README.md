@@ -13,14 +13,14 @@
   [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-66e3ff.svg)](https://www.typescriptlang.org/)
   [![Local First](https://img.shields.io/badge/local--first-yes-c777ff.svg)](#为什么是-agentpaw)
 
-  [English](README.en.md) · [项目介绍](#项目具体介绍) · [使用场景](#适合用来做什么) · [快速开始](#五分钟开始) · [系统架构](#系统架构) · [设计文档](docs/SPEC.md)
+  [English](README.en.md) · [项目介绍](#项目具体介绍) · [验证数据](#可验证进展) · [快速开始](#五分钟开始) · [系统架构](#系统架构) · [设计文档](docs/SPEC.md)
 </div>
 
 ---
 
 ## 让 Agent 真正完成工作
 
-AgentPaw 不是又一个终端聊天壳。它把模型、角色、技能、工具、长期任务、状态、成本控制与评测，连接成一套可观察、可治理、可复现的 Agent 运行时。
+AgentPaw 不是又一个终端聊天壳，也不把 Coding Agent 当作产品的全部。它把模型、角色、技能、工具、长期任务、状态、成本控制与评测连接成一套可恢复、可观察、可治理、可复现的 Agent 执行平台。
 
 任务可以从 **CLI、飞书、微信、Dashboard 或桌面伙伴**发起；专业角色接力执行；每一次工具调用、交付物与验证结果都会沉淀成可查询的证据。
 
@@ -35,11 +35,24 @@ AgentPaw 不是又一个终端聊天壳。它把模型、角色、技能、工�
   </tr>
 </table>
 
+## 可验证进展
+
+AgentPaw 不以功能清单代替工程证据。下面的数据都来自固定脚本、不可变数据快照或持久化历史 Session；适用边界与复现记录保存在对应的 `PLAN.md` 和 Scorecard 中。
+
+| 验证方向 | 最新结果 | 证明什么 |
+| --- | --- | --- |
+| [**执行与恢复**](docs/state-evidence/PLAN.md) | Provider Stub 驱动的真实 `AgentSession` 链路在并发 1/4/8/16 下完成 **600/600** 个 Session，错误与重复工具执行均为 0 | Session、Runner、ToolManager、日志与证据存储可以作为一条完整执行链工作 |
+| [**四层证据**](benchmarks/resume-metrics/PLAN.md) | 63 份历史 Session、307 次工具调用中，Provider 可见结果由 5,152,589 字符降至 207,014 字符，减少 **95.98%**；306/307 个现存 Artifact 可追溯 | 完整结果可以移出上下文，同时保留 Raw Evidence、Ledger 与 Canvas 引用 |
+| [**长程记忆**](benchmarks/personamem/PLAN.md) | PersonaMem 32k 完成 **589 × 2** 全量 A/B，1,178 个证据哈希全部通过；候选方案 Token 使用减少 **69.65%**、P50 延迟降低 **26.1%** | L0–L3 记忆、前缀 Checkpoint、BGE-M3 缓存和上下文组装能够被逐题审计与比较 |
+| [**长上下文评测**](benchmarks/aa-lcr/PLAN.md) | AA-LCR 固定 100 题自定义评测完成 **100/100**，推理与裁判 Token 独立分账，100 个证据哈希全部通过 | 长任务可以断点续跑，并保持数据指纹、逐题证据和裁判边界 |
+
+> 这些结果分别验证运行时、证据效率和评测链路，不把本地 Stub 压测包装成线上吞吐，也不把自定义裁判结果包装成官方排行榜成绩。
+
 ## 项目具体介绍
 
 AgentPaw 的核心不是某一个模型，而是模型外面的 **Agent Harness**。模型负责提出下一步行动，Harness 负责保证这一步能够被安全执行、正确记录，并在中断后继续：它维护合法的 Provider 对话、匹配工具调用与结果、压缩长上下文、恢复会话、保存产物，并把失败转化为可观察的运行时事实。
 
-你可以把它理解为一套面向真实工作的 Agent 操作系统：上层连接人和消息入口，中间组织 AI 角色与执行循环，下层管理工具、状态、证据和质量门禁。
+与专注单次代码修改的 Coding Agent 不同，AgentPaw 把编码、评审、巡检和研究都视为受治理的工作负载。你可以把它理解为一套面向真实工作的 Agent 执行与评测平台：上层连接人和消息入口，中间组织 AI 角色与执行循环，下层管理工具、状态、证据和质量门禁。
 
 ### 核心组成
 
@@ -57,7 +70,8 @@ AgentPaw 的核心不是某一个模型，而是模型外面的 **Agent Harness*
 
 - **Model is not the runtime. Harness is the runtime.** 模型可以更换，执行边界和证据契约保持稳定。
 - **本地优先，但不止于单机。** 开箱使用本地文件，生产部署可启用 Redis、MySQL 和结构化日志出口。
-- **状态分层。** Provider Transcript、Working Trace 与 Durable Session 各司其职，同时能够通过运行标识关联。
+- **恢复不等于重跑。** `ExecutionRun`、Checkpoint 与幂等规则保证已完成步骤在恢复后不会被重复执行。
+- **状态分层。** Durable Session、Working Trace 与 Provider Transcript 使用不同契约，并通过 Session、Run、Turn 与 Tool Call 标识关联。
 - **工具结果结构化。** 成功、失败、错误码、耗时、产物清单和交付回执进入统一证据链。
 - **质量来自回放。** 不把“模型说完成了”当作完成；Verifier 和 Scorecard 才是验收依据。
 
@@ -83,9 +97,11 @@ AgentPaw 的核心不是某一个模型，而是模型外面的 **Agent Harness*
 | **消息渠道** | 飞书、微信以及可见交付回执 | 使用对应渠道命令和环境配置 |
 | **控制界面** | Dashboard、Room、桌面 Pet、Electron 包装 | `dashboard`、`pet`、`electron:dev` |
 | **持久状态** | 本地会话/任务/证据；可选 Redis 会话与 MySQL 记忆、证据、审计 | `state:*` 与 `state-backends:*` 运维命令 |
+| **分层记忆** | 身份隔离的 L0 会话、L1 事实、L2 场景、L3 Persona；BM25 / BGE-M3 / RRF 混合召回 | 显式记忆工具与受发布门控制的可选自动召回 |
+| **证据外置** | Raw Evidence、Tool Ledger、Task Canvas、Metadata；按引用下钻完整工具结果 | `inspect_evidence` 与 `data/evidence/**` |
 | **安全治理** | 工具授权、跨租户读取保护、凭证脱敏、可选 Docker Shell 沙箱 | 策略文件、Dashboard Governance、环境开关 |
 | **Skill Factory** | Registry、Eval、Publish、Rollback、Metrics、Improvement Draft | `skill:list`、`skill:eval`、`skill:release` |
-| **工程评测** | 产品 Replay、AgentSession Replay、SWE-bench Pilot、发布门禁 | `replay:*`、`test:*`、`release:gate` |
+| **工程评测** | 产品 Replay、AgentSession Replay、PersonaMem、AA-LCR、独立裁判与发布门 | `replay:*`、`personamem:*`、`aa-lcr:*`、`release:gate` |
 
 ## 系统架构
 
