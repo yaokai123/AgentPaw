@@ -4,6 +4,9 @@ import { RuntimeIdentityContext, normalizeRuntimeIdentity, runtimeIdentityRecord
 import { createEvidenceStoreFromEnv, EvidenceLocation, EvidenceStore } from './evidence-store';
 import { Metrics } from './metrics';
 import { redactSensitiveText } from './privacy-redaction';
+import { buildTaskCanvas, renderTaskCanvasMermaid } from './task-canvas';
+import { ExecutionRunStore } from '../core/execution-run-store';
+import { CostEventStore } from './cost-event-store';
 
 const MAX_SUMMARY_CHARS = 520;
 const MAX_ARGUMENT_CHARS = 700;
@@ -99,14 +102,19 @@ export async function recordToolEvidence(
       error_code: result.errorCode,
       duration_ms: result.durationMs,
       audit_decision: result.auditEvidence?.decision,
+      audit_policy_id: result.auditEvidence?.policyId,
       sandbox: result.sandboxEvidence?.type,
+      artifact_manifest: result.artifactManifest,
+      delivery_evidence: result.deliveryEvidence,
+      retry_count: result.retryCount,
+      subagent: result.name === 'spawn_subagent' ? summarizeSubagent(context.toolCall, redactedContent) : undefined,
       arguments_summary: rawEntry.arguments_summary,
       summary,
       result_ref: reference.rawPath,
       canvas_ref: reference.canvasPath,
     };
     await store.appendJsonLine(ledgerLocation, ledgerEntry);
-    await writeCanvasFromLedger(store, ledgerLocation, canvasLocation);
+    await writeCanvasFromLedger(store, ledgerLocation, canvasLocation, { sessionId, runId: context.runId });
 
     return {
       ...result,
@@ -132,8 +140,9 @@ function writeCanvasFromLedger(
   store: EvidenceStore,
   ledgerLocation: EvidenceLocation,
   canvasLocation: EvidenceLocation,
+  context: { sessionId: string; runId?: string },
 ): Promise<void> {
-  return store.readText(ledgerLocation.referencePath, process.cwd()).then(ledgerText => {
+  return store.readText(ledgerLocation.referencePath, process.cwd()).then(async ledgerText => {
     const entries = ledgerText
     .split(/\r?\n/)
     .filter(Boolean)
@@ -146,25 +155,26 @@ function writeCanvasFromLedger(
       result_ref: string;
     });
 
-    const lines = [
-    'flowchart LR',
-    '    Start["task start"]',
-    ];
-    let previous = 'Start';
-    for (const entry of entries) {
-      const node = safeMermaidId(entry.node_id);
-      const label = [
-        `${entry.tool_name} (${entry.status})`,
-        entry.timestamp,
-        truncate(entry.summary, 110),
-        entry.result_ref,
-      ].join('\\n');
-      lines.push(`    ${node}["${escapeMermaidLabel(label)}"]`);
-      lines.push(`    ${previous} --> ${node}`);
-      previous = node;
-    }
-    return store.writeText(canvasLocation, `${lines.join('\n')}\n`);
+    const [execution, cost] = await Promise.all([
+      context.runId ? new ExecutionRunStore().get(context.runId).catch(() => undefined) : undefined,
+      context.runId ? CostEventStore.query({ runId: context.runId, limit: 500 }).catch(() => undefined) : undefined,
+    ]);
+    const canvas = buildTaskCanvas(entries, {
+      sessionId: context.sessionId,
+      runId: context.runId,
+      execution,
+      cost: cost ? { totalTokens: cost.aggregates.totals.totalTokens, estimatedCostUsd: cost.aggregates.totals.estimatedCostUsd } : undefined,
+    });
+    return store.writeText(canvasLocation, renderTaskCanvasMermaid(canvas));
   });
+}
+
+function summarizeSubagent(toolCall: ToolCall, content: string): { id?: string; skillName?: string; task?: string } {
+  try {
+    const args = JSON.parse(toolCall.function.arguments || '{}');
+    const id = content.match(/子智能体\s+([^\s]+)\s+已派遣/)?.[1];
+    return { id, skillName: typeof args.skill_name === 'string' ? args.skill_name : undefined, task: typeof args.task_description === 'string' ? truncate(args.task_description, 160) : undefined };
+  } catch { return {}; }
 }
 
 function summarizeToolResult(result: ToolResult, contentText: string): string {

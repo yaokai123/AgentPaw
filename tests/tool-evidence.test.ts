@@ -15,6 +15,7 @@ import { ToolCall } from '../src/types/tool';
 import { setMysqlEvidenceModuleForTest } from '../src/utils/evidence-store';
 import { recordToolEvidence } from '../src/utils/task-evidence-recorder';
 import { TaskStore } from '../src/utils/task-store';
+import { buildTaskCanvas, renderTaskCanvasMermaid } from '../src/utils/task-canvas';
 
 function toolCall(name: string, args: Record<string, unknown>): ToolCall {
   return {
@@ -69,6 +70,28 @@ describe('tool structured evidence', () => {
       action: 'updated',
     }]);
     assert.strictEqual(fs.readFileSync(expectedPath, 'utf-8'), 'beta\n');
+  });
+
+  test('task canvas exposes recovery, governance, delivery, subagent, checkpoint, approval, and cost nodes', () => {
+    const canvas = buildTaskCanvas([
+      { node_id: 'build-1', tool_name: 'execute_shell', status: 'failure', summary: 'build failed' },
+      { node_id: 'edit-2', tool_name: 'edit_file', status: 'success', summary: 'fixed', artifact_manifest: [{ path: 'src/a.ts', type: 'ts', action: 'updated' }], audit_decision: 'allowed' },
+      { node_id: 'spawn-3', tool_name: 'spawn_subagent', status: 'success', subagent: { id: 'sub-1', skillName: 'research' } },
+      { node_id: 'send-4', tool_name: 'send_file', status: 'success', delivery_evidence: [{ type: 'file', status: 'sent' }] },
+    ], {
+      sessionId: 'canvas-session', runId: 'run-1',
+      execution: { checkpoint: { reason: 'await verification' }, approval: { status: 'pending' } },
+      cost: { totalTokens: 42, estimatedCostUsd: 0.01 },
+    });
+    assert.ok(canvas.edges.some(edge => edge.relation === 'failure_causes_repair'));
+    assert.ok(canvas.nodes.some(node => node.kind === 'artifact'));
+    assert.ok(canvas.nodes.some(node => node.kind === 'authorization'));
+    assert.ok(canvas.nodes.some(node => node.kind === 'subagent'));
+    assert.ok(canvas.nodes.some(node => node.kind === 'delivery'));
+    assert.ok(canvas.nodes.some(node => node.kind === 'checkpoint'));
+    assert.ok(canvas.nodes.some(node => node.kind === 'approval'));
+    assert.ok(canvas.nodes.some(node => node.kind === 'cost'));
+    assert.match(renderTaskCanvasMermaid(canvas), /failure → repair/);
   });
 
   test('send_text and send_file return explicit delivery evidence', async () => {

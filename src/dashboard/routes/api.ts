@@ -55,6 +55,7 @@ import { RestrictedWorkflowDefinition, RestrictedWorkflowExecutor } from '../../
 import { RestrictedDagDefinition, RestrictedDagExecutor } from '../../workflow/restricted-dag-executor';
 import { RestrictedDagTemplateStore } from '../../workflow/restricted-dag-template-store';
 import { ToolManager } from '../../tools/tool-manager';
+import { queryTaskCanvases } from '../task-canvas-store';
 // import { ReportGenerator } from '../../utils/report-generator';
 // import { LogUploader } from '../../utils/log-uploader';
 
@@ -1597,6 +1598,22 @@ export function createApiRouter(serviceManager: ServiceManager, options: Dashboa
   router.use(createSkillFactoryRouter());
   router.use(createIssueTrackerRouter());
   router.use(createToolQualityRouter());
+
+  router.get('/task-canvases', async (req, res) => {
+    try {
+      const documents = await queryTaskCanvases(process.cwd(), {
+        sessionId: typeof req.query.sessionId === 'string' ? req.query.sessionId : undefined,
+        runId: typeof req.query.runId === 'string' ? req.query.runId : undefined,
+        status: typeof req.query.status === 'string' ? req.query.status : undefined,
+        toolName: typeof req.query.toolName === 'string' ? req.query.toolName : undefined,
+        date: typeof req.query.date === 'string' ? req.query.date : undefined,
+        limit: Number(req.query.limit || 50),
+      });
+      res.json({ documents, backend: process.env.XIAOBA_EVIDENCE_BACKEND || 'filesystem' });
+    } catch (error: any) {
+      res.status(400).json({ error: error?.message || String(error) });
+    }
+  });
 
   // ==================== 总览 ====================
 
